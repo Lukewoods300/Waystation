@@ -1,0 +1,512 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import WaystationAudioCore
+
+public struct ObservatoryView: View {
+    @ObservedObject var conductor: SessionConductor
+    @ObservedObject var engine: AudioEngineService
+    @ObservedObject var store: PersistenceStore
+
+    @State private var showAdvancedControls: Bool = true
+    @State private var showTechnicalPanel: Bool = false
+
+    public init(conductor: SessionConductor, engine: AudioEngineService, store: PersistenceStore) {
+        self.conductor = conductor
+        self.engine = engine
+        self.store = store
+    }
+
+    private var isPlaying: Bool { engine.playbackState == .playing }
+    private var isPaused: Bool { engine.playbackState == .paused }
+    private var stim: StimulusParameters { conductor.liveStimulus }
+
+    public var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                // Top Header Bar
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("OBSERVATORY")
+                            .font(.system(size: 11, weight: .semibold))
+                            .tracking(2.0)
+                            .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                        Text(conductor.currentStageName)
+                            .font(.system(size: 20, weight: .light, design: .serif))
+                            .foregroundColor(DORFicTheme.parchment)
+                    }
+
+                    Spacer()
+
+                    HStack(spacing: 10) {
+                        Toggle(isOn: $showAdvancedControls) {
+                            Text("Parameters")
+                                .font(.system(size: 11.5))
+                        }
+                        .toggleStyle(.button)
+                        .tint(DORFicTheme.mutedMoss)
+
+                        Toggle(isOn: $showTechnicalPanel) {
+                            Text("Telemetry")
+                                .font(.system(size: 11.5))
+                        }
+                        .toggleStyle(.button)
+                        .tint(DORFicTheme.agedBronze)
+
+                        Button(action: { conductor.emergencyStop() }) {
+                            Label("Emergency Stop", systemImage: "stop.circle.fill")
+                                .font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(DORFicTheme.cinnabar)
+                        .help("Immediate click-free fade to silence (⌘.)")
+                    }
+                }
+                .padding(.horizontal, 4)
+
+                // Central Living Field & Readout
+                ZStack {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(DORFicTheme.obsidian.opacity(0.85))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .strokeBorder(DORFicTheme.mutedMoss.opacity(isPlaying ? 0.35 : 0.2), lineWidth: 1)
+                        )
+
+                    OrganicFieldCanvas(
+                        stimulus: stim,
+                        rmsLevel: Double(max(engine.rmsLeft, engine.rmsRight)),
+                        activeLayerCount: conductor.liveAmbientLayers.filter(\.isEnabled).count,
+                        progress: conductor.progress,
+                        isPlaying: isPlaying,
+                        reduceMotionOverride: store.settings.reduceMotionOverride
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+
+                    // Central Readout Overlay
+                    VStack(spacing: 10) {
+                        Text(engine.playbackState.rawValue.uppercased())
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .tracking(2.2)
+                            .foregroundColor(isPlaying ? DORFicTheme.paleGold : DORFicTheme.ash)
+
+                        Text(DORFicTheme.formatDuration(conductor.remainingSeconds))
+                            .font(.system(size: 38, weight: .ultraLight, design: .monospaced))
+                            .foregroundColor(DORFicTheme.parchment)
+
+                        if stim.kind == .binaural || stim.kind == .monaural {
+                            HStack(spacing: 22) {
+                                readoutPill("LEFT", DORFicTheme.formatHz(stim.resolvedLeftHz))
+                                readoutPill("BEAT", DORFicTheme.formatHz(stim.resolvedBeatHz), accent: true)
+                                readoutPill("RIGHT", DORFicTheme.formatHz(stim.resolvedRightHz))
+                            }
+                        } else if stim.kind == .pureTone || stim.kind == .amplitudeModulated || stim.kind == .isochronic {
+                            HStack(spacing: 22) {
+                                readoutPill("CARRIER", DORFicTheme.formatHz(stim.resolvedCarrierHz), accent: true)
+                                if stim.resolvedBeatHz > 0 {
+                                    readoutPill("RATE", DORFicTheme.formatHz(stim.resolvedBeatHz))
+                                }
+                                readoutPill("WAVE", stim.waveform.displayName)
+                            }
+                        } else if stim.kind == .frequencySweep {
+                            HStack(spacing: 22) {
+                                readoutPill("START", DORFicTheme.formatHz(stim.sweepStartHz))
+                                readoutPill("END", DORFicTheme.formatHz(stim.sweepEndHz), accent: true)
+                            }
+                        } else if stim.kind == .noise {
+                            readoutPill("SPECTRUM", stim.noiseColor.displayName, accent: true)
+                        } else {
+                            readoutPill("CONDITION", "Silence Baseline")
+                        }
+
+                        // Transport Controls
+                        HStack(spacing: 12) {
+                            if engine.playbackState == .stopped {
+                                Button(action: { conductor.startLiveObservatorySession() }) {
+                                    Label("Begin Listening", systemImage: "play.fill")
+                                        .font(.system(size: 13, weight: .medium))
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 6)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(DORFicTheme.agedBronze)
+                            } else if isPlaying {
+                                Button(action: { conductor.pause() }) {
+                                    Label("Pause", systemImage: "pause.fill")
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(DORFicTheme.paleGold)
+
+                                Button(action: {
+                                    conductor.stop()
+                                }) {
+                                    Label("End Session", systemImage: "stop.fill")
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(DORFicTheme.mutedMoss)
+                            } else if isPaused {
+                                Button(action: { conductor.resume() }) {
+                                    Label("Resume", systemImage: "play.fill")
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(DORFicTheme.agedBronze)
+
+                                Button(action: {
+                                    conductor.stop()
+                                }) {
+                                    Label("End Session", systemImage: "stop.fill")
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(DORFicTheme.mutedMoss)
+                            }
+                        }
+                        .padding(.top, 6)
+                    }
+                    .padding(24)
+                }
+                .frame(height: 330)
+
+                // Gain & Quick Bar (recedes slightly during playback for calm focus)
+                HStack(spacing: 18) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("OUTPUT GAIN")
+                                .font(.system(size: 10, weight: .semibold))
+                                .tracking(1.3)
+                                .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                            Spacer()
+                            Text(String(format: "%.0f%%", conductor.outputGain * 100))
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .foregroundColor(DORFicTheme.parchment)
+                        }
+                        Slider(value: Binding(
+                            get: { conductor.outputGain },
+                            set: { newVal in
+                                conductor.outputGain = newVal
+                                conductor.syncLiveParameters()
+                            }
+                        ), in: 0.0...1.0)
+                        .tint(DORFicTheme.warmAmber)
+
+                        Text("Waystation Audio cannot measure your actual headphone SPL. Start at a conservative level.")
+                            .font(.system(size: 10.5))
+                            .foregroundColor(DORFicTheme.ash)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    Divider().frame(height: 44).background(DORFicTheme.mutedMoss.opacity(0.3))
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("SESSION DURATION")
+                                .font(.system(size: 10, weight: .semibold))
+                                .tracking(1.3)
+                                .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                            Spacer()
+                            Text(DORFicTheme.formatDuration(conductor.quickDurationSeconds))
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .foregroundColor(DORFicTheme.parchment)
+                        }
+                        Slider(value: $conductor.quickDurationSeconds, in: 60...3600, step: 60)
+                            .tint(DORFicTheme.mutedMoss)
+                            .disabled(isPlaying)
+                        Text("Elapsed: \(DORFicTheme.formatDuration(conductor.elapsedSeconds))")
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .foregroundColor(DORFicTheme.ash)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .padding(14)
+                .dorficSurface(cornerRadius: 12)
+                .opacity(isPlaying ? 0.72 : 1.0)
+
+                // Validation Warnings
+                if !stim.validationWarnings.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(stim.validationWarnings, id: \.self) { warning in
+                            Label(warning, systemImage: "exclamationmark.triangle")
+                                .font(.system(size: 11.5))
+                                .foregroundColor(DORFicTheme.paleGold)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .dorficSurface(cornerRadius: 10, highlight: true)
+                }
+
+                // Expandable Instrument Parameters & Ambient Layers
+                if showAdvancedControls {
+                    HStack(alignment: .top, spacing: 14) {
+                        stimulusControlsCard
+                        ambientLayersCard
+                    }
+                    .opacity(isPlaying ? 0.78 : 1.0)
+                }
+
+                // Optional Technical Signal Panel
+                if showTechnicalPanel {
+                    TechnicalPanelView(engine: engine, stimulus: stim)
+                }
+            }
+            .padding(22)
+        }
+        .background(DORFicTheme.backgroundGradient)
+    }
+
+    private func readoutPill(_ label: String, _ value: String, accent: Bool = false) -> some View {
+        VStack(spacing: 2) {
+            Text(label)
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(1.3)
+                .foregroundColor(DORFicTheme.ash)
+            Text(value)
+                .font(.system(size: 13.5, weight: .medium, design: .monospaced))
+                .foregroundColor(accent ? DORFicTheme.paleGold : DORFicTheme.parchment)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(DORFicTheme.midnightForest.opacity(0.65))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    private var stimulusControlsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            DORFicSectionLabel("Stimulus Configuration", subtitle: stim.kind.scientificDistinction)
+
+            Picker("Stimulus Type", selection: Binding(
+                get: { conductor.liveStimulus.kind },
+                set: { newKind in
+                    conductor.liveStimulus.kind = newKind
+                    conductor.syncLiveParameters()
+                }
+            )) {
+                ForEach(StimulusKind.allCases) { kind in
+                    Text(kind.displayName).tag(kind)
+                }
+            }
+            .pickerStyle(.menu)
+
+            if stim.kind == .binaural || stim.kind == .monaural {
+                Picker("Input Mode", selection: Binding(
+                    get: { conductor.liveStimulus.binauralInputMode },
+                    set: { mode in
+                        conductor.liveStimulus.binauralInputMode = mode
+                        conductor.syncLiveParameters()
+                    }
+                )) {
+                    ForEach(BinauralInputMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                if stim.binauralInputMode == .carrierAndBeat {
+                    parameterSlider("Carrier Frequency", value: Binding(
+                        get: { conductor.liveStimulus.carrierHz },
+                        set: { conductor.liveStimulus.carrierHz = $0; conductor.syncLiveParameters() }
+                    ), range: 60...1200, unit: "Hz")
+
+                    parameterSlider("Beat Frequency", value: Binding(
+                        get: { conductor.liveStimulus.beatHz },
+                        set: { conductor.liveStimulus.beatHz = $0; conductor.syncLiveParameters() }
+                    ), range: 0.5...50, step: 0.5, unit: "Hz")
+                } else {
+                    parameterSlider("Left Channel", value: Binding(
+                        get: { conductor.liveStimulus.leftHz },
+                        set: { conductor.liveStimulus.leftHz = $0; conductor.syncLiveParameters() }
+                    ), range: 60...1200, unit: "Hz")
+
+                    parameterSlider("Right Channel", value: Binding(
+                        get: { conductor.liveStimulus.rightHz },
+                        set: { conductor.liveStimulus.rightHz = $0; conductor.syncLiveParameters() }
+                    ), range: 60...1200, unit: "Hz")
+                }
+            } else if stim.kind == .pureTone || stim.kind == .amplitudeModulated || stim.kind == .isochronic {
+                Picker("Waveform", selection: Binding(
+                    get: { conductor.liveStimulus.waveform },
+                    set: { conductor.liveStimulus.waveform = $0; conductor.syncLiveParameters() }
+                )) {
+                    ForEach(PureWaveform.allCases) { wf in
+                        Text(wf.displayName).tag(wf)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Text(stim.waveform.harmonicTradeoffNote)
+                    .font(.system(size: 10.5))
+                    .foregroundColor(DORFicTheme.ash)
+
+                parameterSlider("Frequency", value: Binding(
+                    get: { conductor.liveStimulus.carrierHz },
+                    set: { conductor.liveStimulus.carrierHz = $0; conductor.syncLiveParameters() }
+                ), range: 40...2000, unit: "Hz")
+
+                if stim.kind == .amplitudeModulated || stim.kind == .isochronic {
+                    parameterSlider("Modulation / Pulse Rate", value: Binding(
+                        get: { conductor.liveStimulus.beatHz },
+                        set: { conductor.liveStimulus.beatHz = $0; conductor.syncLiveParameters() }
+                    ), range: 0.5...40, step: 0.5, unit: "Hz")
+                }
+            } else if stim.kind == .noise {
+                Picker("Noise Color", selection: Binding(
+                    get: { conductor.liveStimulus.noiseColor },
+                    set: { conductor.liveStimulus.noiseColor = $0; conductor.syncLiveParameters() }
+                )) {
+                    ForEach(NoiseColor.allCases) { color in
+                        Text(color.displayName).tag(color)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Text(stim.noiseColor.spectralDescription)
+                    .font(.system(size: 10.5))
+                    .foregroundColor(DORFicTheme.ash)
+            } else if stim.kind == .frequencySweep {
+                parameterSlider("Sweep Start", value: Binding(
+                    get: { conductor.liveStimulus.sweepStartHz },
+                    set: { conductor.liveStimulus.sweepStartHz = $0; conductor.syncLiveParameters() }
+                ), range: 50...1500, unit: "Hz")
+                parameterSlider("Sweep End", value: Binding(
+                    get: { conductor.liveStimulus.sweepEndHz },
+                    set: { conductor.liveStimulus.sweepEndHz = $0; conductor.syncLiveParameters() }
+                ), range: 50...1500, unit: "Hz")
+            }
+
+            Divider().background(DORFicTheme.mutedMoss.opacity(0.25))
+
+            parameterSlider("Stimulus Gain", value: Binding(
+                get: { conductor.liveStimulus.stimulusGain },
+                set: { conductor.liveStimulus.stimulusGain = $0; conductor.syncLiveParameters() }
+            ), range: 0...1, step: 0.01, unit: "")
+
+            parameterSlider("Channel Balance (L/R)", value: Binding(
+                get: { conductor.liveStimulus.channelBalance },
+                set: { conductor.liveStimulus.channelBalance = $0; conductor.syncLiveParameters() }
+            ), range: -1...1, step: 0.05, unit: "")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dorficSurface(cornerRadius: 14)
+    }
+
+    private var ambientLayersCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                DORFicSectionLabel("Ambient Layers", subtitle: "Independent soundscape beds (do not alter core stimulus accuracy)")
+                Spacer()
+                Menu("Add Layer") {
+                    Button("Pink Noise Bed") { addAmbient(.noiseBed(.pink)) }
+                    Button("Brownian Noise Bed") { addAmbient(.noiseBed(.brownian)) }
+                    Button("White Noise Bed") { addAmbient(.noiseBed(.white)) }
+                    Button("Harmonic Drone (110 Hz)") { addAmbient(.synthesizedDrone(baseHz: 110.0, detuneCents: 4.0)) }
+                    Divider()
+                    Button("Import Audio File...") { importAmbientAudioFile() }
+                }
+                .menuStyle(.borderedButton)
+                .controlSize(.small)
+            }
+
+            parameterSlider("Ambient Master Gain", value: Binding(
+                get: { conductor.liveAmbientGain },
+                set: { conductor.liveAmbientGain = $0; conductor.syncLiveParameters() }
+            ), range: 0...1, step: 0.01, unit: "")
+
+            if conductor.liveAmbientLayers.isEmpty {
+                Text("No active ambient layers. Add a noise bed, synthesized drone, or local audio recording.")
+                    .font(.system(size: 11.5))
+                    .foregroundColor(DORFicTheme.ash)
+                    .padding(.vertical, 12)
+            } else {
+                ForEach($conductor.liveAmbientLayers) { $layer in
+                    HStack(spacing: 10) {
+                        Toggle("", isOn: Binding(
+                            get: { layer.isEnabled },
+                            set: { layer.isEnabled = $0; conductor.syncLiveParameters() }
+                        ))
+                        .labelsHidden()
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(layer.kind.displayName)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(DORFicTheme.parchment)
+                            Slider(value: Binding(
+                                get: { layer.gain },
+                                set: { layer.gain = $0; conductor.syncLiveParameters() }
+                            ), in: 0...1)
+                            .tint(DORFicTheme.mutedMoss)
+                        }
+
+                        Button(action: {
+                            conductor.liveAmbientLayers.removeAll { $0.id == layer.id }
+                            conductor.syncLiveParameters()
+                        }) {
+                            Image(systemName: "xmark.circle")
+                                .foregroundColor(DORFicTheme.ash)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(8)
+                    .background(DORFicTheme.obsidian.opacity(0.45))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dorficSurface(cornerRadius: 14)
+    }
+
+    private func parameterSlider(
+        _ title: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double = 1.0,
+        unit: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 11.5))
+                    .foregroundColor(DORFicTheme.lichen)
+                Spacer()
+                Text(unit.isEmpty ? String(format: "%.2f", value.wrappedValue) : String(format: "%.1f %@", value.wrappedValue, unit))
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundColor(DORFicTheme.parchment)
+            }
+            Slider(value: value, in: range, step: step)
+                .tint(DORFicTheme.agedBronze)
+        }
+    }
+
+    private func addAmbient(_ kind: AmbientLayerKind) {
+        conductor.liveAmbientLayers.append(AmbientLayerConfig(kind: kind, gain: 0.25, isEnabled: true))
+        conductor.syncLiveParameters()
+    }
+
+    private func importAmbientAudioFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            let id = UUID()
+            engine.preloadAudioFile(id: id, url: url) { result in
+                if case .success = result {
+                    let layer = AmbientLayerConfig(
+                        id: id,
+                        kind: .audioFile(id: id, name: url.lastPathComponent, path: url.path),
+                        gain: 0.30,
+                        isEnabled: true
+                    )
+                    conductor.liveAmbientLayers.append(layer)
+                    conductor.syncLiveParameters()
+                }
+            }
+        }
+    }
+}
