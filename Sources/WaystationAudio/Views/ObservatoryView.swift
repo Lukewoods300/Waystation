@@ -74,7 +74,7 @@ public struct ObservatoryView: View {
 
                     OrganicFieldCanvas(
                         stimulus: stim,
-                        rmsLevel: Double(max(engine.rmsLeft, engine.rmsRight)),
+                        rmsLevel: engine.latestRMSLevel,
                         activeLayerCount: conductor.liveAmbientLayers.filter(\.isEnabled).count,
                         progress: conductor.progress,
                         isPlaying: isPlaying,

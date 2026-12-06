@@ -6,12 +6,14 @@ import WaystationAudioCore
 /// Displays actual generated signal waveform, vDSP FFT spectrum, channel levels, and device telemetry.
 public struct TechnicalPanelView: View {
     @ObservedObject var engine: AudioEngineService
+    @ObservedObject var telemetry: AudioTelemetryStore
     let stimulus: StimulusParameters
 
     @State private var validationStatus: String?
 
     public init(engine: AudioEngineService, stimulus: StimulusParameters) {
         self.engine = engine
+        self.telemetry = engine.telemetry
         self.stimulus = stimulus
     }
 
@@ -52,8 +54,8 @@ public struct TechnicalPanelView: View {
                         grid.addLine(to: CGPoint(x: size.width, y: midY))
                         context.stroke(grid, with: .color(DORFicTheme.mutedMoss.opacity(0.25)), lineWidth: 0.75)
 
-                        drawWave(engine.waveformLeft, color: DORFicTheme.paleGold.opacity(0.85), in: size, context: &context)
-                        drawWave(engine.waveformRight, color: DORFicTheme.sageMist.opacity(0.75), in: size, context: &context)
+                        drawWave(telemetry.waveformLeft, color: DORFicTheme.paleGold.opacity(0.85), in: size, context: &context)
+                        drawWave(telemetry.waveformRight, color: DORFicTheme.sageMist.opacity(0.75), in: size, context: &context)
                     }
                     .frame(height: 82)
                     .background(DORFicTheme.obsidian.opacity(0.7))
@@ -69,7 +71,7 @@ public struct TechnicalPanelView: View {
                         .foregroundColor(DORFicTheme.lichen)
 
                     Canvas { context, size in
-                        let bins = engine.spectrumMagnitudes
+                        let bins = telemetry.spectrumMagnitudes
                         guard !bins.isEmpty else { return }
                         let barW = size.width / CGFloat(bins.count)
                         for (i, mag) in bins.enumerated() {
@@ -87,20 +89,22 @@ public struct TechnicalPanelView: View {
 
             // Metrics strip
             HStack(spacing: 18) {
-                metricCell("LEFT RMS / PEAK", String(format: "%.3f / %.3f", engine.rmsLeft, engine.peakLeft))
-                metricCell("RIGHT RMS / PEAK", String(format: "%.3f / %.3f", engine.rmsRight, engine.peakRight))
+                metricCell("LEFT RMS / PEAK", String(format: "%.3f / %.3f", telemetry.rmsLeft, telemetry.peakLeft))
+                metricCell("RIGHT RMS / PEAK", String(format: "%.3f / %.3f", telemetry.rmsRight, telemetry.peakRight))
                 metricCell("CALC. BEAT", DORFicTheme.formatHz(stimulus.resolvedBeatHz))
                 metricCell("SAMPLE RATE", String(format: "%.0f Hz", engine.currentSampleRate))
                 metricCell("DEVICE", engine.currentDeviceName)
                 metricCell(
                     "CLIPPING",
-                    engine.clippingDetected ? "DETECTED" : "NONE",
-                    alert: engine.clippingDetected
+                    telemetry.clippingDetected ? "DETECTED" : "NONE",
+                    alert: telemetry.clippingDetected
                 )
             }
         }
         .padding(14)
         .dorficSurface(cornerRadius: 12)
+        .onAppear { engine.setTelemetryVisible(true) }
+        .onDisappear { engine.setTelemetryVisible(false) }
     }
 
     private func drawWave(_ samples: [Float], color: Color, in size: CGSize, context: inout GraphicsContext) {

@@ -9,29 +9,51 @@ public enum PlaybackState: String, Equatable {
     case paused
 }
 
+/// Separate ObservableObject for live signal telemetry so 30 Hz meter/FFT updates
+/// only invalidate `TechnicalPanelView` when it is actually visible.
+public final class AudioTelemetryStore: ObservableObject {
+    @Published public var peakLeft: Float = 0.0
+    @Published public var peakRight: Float = 0.0
+    @Published public var rmsLeft: Float = 0.0
+    @Published public var rmsRight: Float = 0.0
+    @Published public var clippingDetected: Bool = false
+    @Published public var waveformLeft: [Float] = [Float](repeating: 0, count: 256)
+    @Published public var waveformRight: [Float] = [Float](repeating: 0, count: 256)
+    @Published public var spectrumMagnitudes: [Float] = [Float](repeating: 0, count: 128)
+
+    public init() {}
+
+    public func reset() {
+        peakLeft = 0
+        peakRight = 0
+        rmsLeft = 0
+        rmsRight = 0
+        clippingDetected = false
+        waveformLeft = [Float](repeating: 0, count: 256)
+        waveformRight = [Float](repeating: 0, count: 256)
+        spectrumMagnitudes = [Float](repeating: 0, count: 128)
+    }
+}
+
 /// Real-time audio host managing `AVAudioEngine`, `AVAudioSourceNode`, device routing,
-/// configuration-change recovery, and live telemetry for the Observatory UI.
+/// configuration-change recovery, and on-demand telemetry for the Observatory UI.
 public final class AudioEngineService: ObservableObject {
     @Published public private(set) var playbackState: PlaybackState = .stopped
     @Published public private(set) var currentSampleRate: Double = 48000.0
     @Published public private(set) var currentDeviceName: String = "System Default"
-    @Published public private(set) var peakLeft: Float = 0.0
-    @Published public private(set) var peakRight: Float = 0.0
-    @Published public private(set) var rmsLeft: Float = 0.0
-    @Published public private(set) var rmsRight: Float = 0.0
-    @Published public private(set) var clippingDetected: Bool = false
-    @Published public private(set) var waveformLeft: [Float] = [Float](repeating: 0, count: 256)
-    @Published public private(set) var waveformRight: [Float] = [Float](repeating: 0, count: 256)
-    @Published public private(set) var spectrumMagnitudes: [Float] = [Float](repeating: 0, count: 128)
     @Published public private(set) var lastEngineError: String?
 
+    public let telemetry = AudioTelemetryStore()
     public let renderer: DSPRenderer
     public let deviceManager: AudioDeviceManager
 
     private var engine = AVAudioEngine()
     private var sourceNode: AVAudioSourceNode?
     private let spectrumAnalyzer = SpectrumAnalyzer(fftSize: 1024)
-    private var telemetryTimer: Timer?
+    private let telemetryQueue = DispatchQueue(label: "audio.waystation.telemetry", qos: .utility)
+    private var telemetryTimer: DispatchSourceTimer?
+    private var isTelemetryVisible: Bool = false
+    private var pendingPauseWorkItem: DispatchWorkItem?
     private var configObserver: NSObjectProtocol?
 
     private var preloadedBuffers: [UUID: PreloadedAudioBuffer] = [:]
@@ -39,8 +61,12 @@ public final class AudioEngineService: ObservableObject {
     private var activeSnapshot = RenderSnapshot()
     private var preferredDeviceUID: String?
 
+    // Reused off-main-thread buffers for telemetry polling
     private var ringLeftScratch = [Float](repeating: 0, count: 1024)
     private var ringRightScratch = [Float](repeating: 0, count: 1024)
+    private var wfLeftScratch = [Float](repeating: 0, count: 256)
+    private var wfRightScratch = [Float](repeating: 0, count: 256)
+    private var groupedSpectrumScratch = [Float](repeating: 0, count: 128)
 
     public init(deviceManager: AudioDeviceManager = AudioDeviceManager()) {
         self.deviceManager = deviceManager
@@ -62,15 +88,25 @@ public final class AudioEngineService: ObservableObject {
         }
 
         rebuildAudioGraph()
-        startTelemetryTimer()
     }
 
     deinit {
-        telemetryTimer?.invalidate()
+        stopTelemetryTimer()
         if let observer = configObserver {
             NotificationCenter.default.removeObserver(observer)
         }
         engine.stop()
+    }
+
+    /// Direct non-publishing RMS read for the 30fps canvas draw pass.
+    public var latestRMSLevel: Double {
+        Double(max(renderer.lastRMSLeft, renderer.lastRMSRight))
+    }
+
+    /// Enables or disables 30 Hz FFT/waveform telemetry polling based on panel visibility.
+    public func setTelemetryVisible(_ visible: Bool) {
+        isTelemetryVisible = visible
+        updateTelemetryTimerState()
     }
 
     /// Selects a specific Core Audio output device by UID (or nil for system default).
@@ -102,9 +138,11 @@ public final class AudioEngineService: ObservableObject {
         ambientMasterGain: Double,
         outputGain: Double
     ) {
+        pendingPauseWorkItem?.cancel()
+        pendingPauseWorkItem = nil
         lastEngineError = nil
         renderer.resetPhasesAndClipFlag()
-        clippingDetected = false
+        telemetry.clippingDetected = false
 
         activeSnapshot.stimulus = stimulus
         activeSnapshot.ambientMasterGain = ambientMasterGain
@@ -117,6 +155,7 @@ public final class AudioEngineService: ObservableObject {
 
         ensureEngineRunning()
         playbackState = .playing
+        updateTelemetryTimerState()
     }
 
     public func pause() {
@@ -126,25 +165,32 @@ public final class AudioEngineService: ObservableObject {
         activeSnapshot.envelopeRampSeconds = 0.08
         pushSnapshot()
         playbackState = .paused
+        updateTelemetryTimerState()
+        scheduleEnginePause(after: 0.12)
     }
 
     public func resume() {
         guard playbackState == .paused else { return }
+        pendingPauseWorkItem?.cancel()
+        pendingPauseWorkItem = nil
         activeSnapshot.isPlaying = true
         activeSnapshot.targetEnvelopeGain = 1.0
         activeSnapshot.envelopeRampSeconds = 0.12
         pushSnapshot()
         ensureEngineRunning()
         playbackState = .playing
+        updateTelemetryTimerState()
     }
 
     public func stop(fadeOutSeconds: Double? = nil) {
-        let fade = fadeOutSeconds ?? activeSnapshot.stimulus.envelope.fadeOutSeconds
+        let fade = max(0.02, fadeOutSeconds ?? activeSnapshot.stimulus.envelope.fadeOutSeconds)
         activeSnapshot.isPlaying = false
         activeSnapshot.targetEnvelopeGain = 0.0
-        activeSnapshot.envelopeRampSeconds = max(0.02, fade)
+        activeSnapshot.envelopeRampSeconds = fade
         pushSnapshot()
         playbackState = .stopped
+        updateTelemetryTimerState()
+        scheduleEnginePause(after: fade + 0.08)
     }
 
     /// Immediate click-free emergency stop.
@@ -153,11 +199,8 @@ public final class AudioEngineService: ObservableObject {
         activeSnapshot.isPlaying = false
         activeSnapshot.targetEnvelopeGain = 0.0
         playbackState = .stopped
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            if self?.playbackState == .stopped {
-                self?.engine.pause()
-            }
-        }
+        updateTelemetryTimerState()
+        scheduleEnginePause(after: 0.05)
     }
 
     /// Decodes a user-imported audio file off the audio thread into a pre-allocated stereo buffer.
@@ -198,6 +241,16 @@ public final class AudioEngineService: ObservableObject {
 
     // MARK: - Private Graph & Telemetry
 
+    private func scheduleEnginePause(after delay: TimeInterval) {
+        pendingPauseWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            guard let self = self, self.playbackState != .playing else { return }
+            self.engine.pause()
+        }
+        pendingPauseWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+    }
+
     private func pushSnapshot() {
         snapshotGeneration &+= 1
         activeSnapshot.generation = snapshotGeneration
@@ -232,7 +285,6 @@ public final class AudioEngineService: ObservableObject {
             sourceNode = nil
         }
 
-        // Apply preferred Core Audio device if set
         if let uid = preferredDeviceUID, let devID = deviceManager.deviceID(forUID: uid),
            let audioUnit = engine.outputNode.audioUnit {
             var mutableID = devID
@@ -288,18 +340,41 @@ public final class AudioEngineService: ObservableObject {
         }
     }
 
-    private func startTelemetryTimer() {
-        telemetryTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            self?.pollTelemetry()
+    private func updateTelemetryTimerState() {
+        let shouldRun = (playbackState == .playing) && isTelemetryVisible
+        if shouldRun {
+            if telemetryTimer == nil {
+                startTelemetryTimer()
+            }
+        } else {
+            stopTelemetryTimer()
+            if playbackState != .playing {
+                telemetry.reset()
+            }
         }
     }
 
-    private func pollTelemetry() {
-        peakLeft = renderer.lastPeakLeft
-        peakRight = renderer.lastPeakRight
-        rmsLeft = renderer.lastRMSLeft
-        rmsRight = renderer.lastRMSRight
-        clippingDetected = renderer.clippingDetected
+    private func startTelemetryTimer() {
+        let timer = DispatchSource.makeTimerSource(queue: telemetryQueue)
+        timer.schedule(deadline: .now(), repeating: .milliseconds(33), leeway: .milliseconds(5))
+        timer.setEventHandler { [weak self] in
+            self?.pollTelemetryOffMain()
+        }
+        telemetryTimer = timer
+        timer.resume()
+    }
+
+    private func stopTelemetryTimer() {
+        telemetryTimer?.cancel()
+        telemetryTimer = nil
+    }
+
+    private func pollTelemetryOffMain() {
+        let pL = renderer.lastPeakLeft
+        let pR = renderer.lastPeakRight
+        let rL = renderer.lastRMSLeft
+        let rR = renderer.lastRMSRight
+        let clip = renderer.clippingDetected
 
         let readCount = renderer.analysisRingBuffer.readLatest(
             intoLeft: &ringLeftScratch,
@@ -308,31 +383,43 @@ public final class AudioEngineService: ObservableObject {
         )
         guard readCount > 0 else { return }
 
-        // Downsample waveform for UI scope (256 points)
         let scopeCount = 256
-        var wfL = [Float](repeating: 0, count: scopeCount)
-        var wfR = [Float](repeating: 0, count: scopeCount)
         let step = max(1, readCount / scopeCount)
         for i in 0..<scopeCount {
             let idx = min(readCount - 1, i * step)
-            wfL[i] = ringLeftScratch[idx]
-            wfR[i] = ringRightScratch[idx]
+            wfLeftScratch[i] = ringLeftScratch[idx]
+            wfRightScratch[i] = ringRightScratch[idx]
         }
-        waveformLeft = wfL
-        waveformRight = wfR
 
+        var hasSpectrum = false
         if readCount >= spectrumAnalyzer.fftSize {
-            let slice = Array(ringLeftScratch[0..<readCount])
-            let fullSpec = spectrumAnalyzer.computeSpectrum(samples: slice)
-            // Group into 128 display bins focusing on 0..6 kHz
+            let fullSpec = spectrumAnalyzer.computeSpectrum(samples: Array(ringLeftScratch[0..<readCount]))
             let displayBins = 128
-            var grouped = [Float](repeating: 0, count: displayBins)
             let usefulBins = min(fullSpec.count, 256)
             for b in 0..<displayBins {
                 let idx = min(usefulBins - 1, (b * usefulBins) / displayBins)
-                grouped[b] = fullSpec[idx]
+                groupedSpectrumScratch[b] = fullSpec[idx]
             }
-            spectrumMagnitudes = grouped
+            hasSpectrum = true
+        }
+
+        let wfL = wfLeftScratch
+        let wfR = wfRightScratch
+        let spec = groupedSpectrumScratch
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.isTelemetryVisible, self.playbackState == .playing else { return }
+            let t = self.telemetry
+            t.peakLeft = pL
+            t.peakRight = pR
+            t.rmsLeft = rL
+            t.rmsRight = rR
+            t.clippingDetected = clip
+            t.waveformLeft = wfL
+            t.waveformRight = wfR
+            if hasSpectrum {
+                t.spectrumMagnitudes = spec
+            }
         }
     }
 
@@ -354,10 +441,7 @@ public final class AudioEngineService: ObservableObject {
                 } else {
                     let url = URL(fileURLWithPath: path)
                     if FileManager.default.fileExists(atPath: path) {
-                        preloadAudioFile(id: id, url: url) { [weak self] _ in
-                            // Will be picked up on next snapshot update
-                            _ = self
-                        }
+                        preloadAudioFile(id: id, url: url) { _ in }
                     }
                     slotType = .empty
                 }
