@@ -33,7 +33,8 @@ public enum WaystationTestSuite {
             ("testInvalidParameterClampingAndWarnings", testInvalidParameterClampingAndWarnings),
             ("testSessionCompositionTimingAndPersistence", testSessionCompositionTimingAndPersistence),
             ("testSignalValidatorWAVExport", testSignalValidatorWAVExport),
-            ("testAmbientLayersAndBackupArchive", testAmbientLayersAndBackupArchive)
+            ("testAmbientLayersAndBackupArchive", testAmbientLayersAndBackupArchive),
+            ("testRenderDeterminismNullAndBudget", testRenderDeterminismNullAndBudget)
         ]
     }
 
@@ -286,6 +287,48 @@ public enum WaystationTestSuite {
         try restored.importBackupArchive(from: backupURL)
         try check(restored.presets.contains(where: { $0.name == "Custom 210 Hz" && !$0.isBuiltIn }), "Backup restore user preset missing")
     }
+
+    public static func testRenderDeterminismNullAndBudget() throws {
+        // Verify deterministic bit-identical rendering across all starter presets and render budget headroom
+        for preset in StarterPresets.all() {
+            let stage = preset.composition.stages.first ?? SessionStage()
+            let r1 = DSPRenderer(sampleRate: 48000.0)
+            let r2 = DSPRenderer(sampleRate: 48000.0)
+            let snap = RenderSnapshot(
+                stimulus: stage.stimulus,
+                outputGain: 0.35,
+                ambientMasterGain: stage.ambientGain,
+                isPlaying: true,
+                targetEnvelopeGain: 1.0,
+                envelopeRampSeconds: 0.01,
+                generation: 1
+            )
+            r1.applySnapshot(snap)
+            r2.applySnapshot(snap)
+
+            let frames = 4096
+            var l1 = [Float](repeating: 0, count: frames)
+            var r1b = [Float](repeating: 0, count: frames)
+            var l2 = [Float](repeating: 0, count: frames)
+            var r2b = [Float](repeating: 0, count: frames)
+            l1.withUnsafeMutableBufferPointer { lp1 in
+                r1b.withUnsafeMutableBufferPointer { rp1 in
+                    r1.render(frameCount: frames, leftOut: lp1.baseAddress!, rightOut: rp1.baseAddress!)
+                }
+            }
+            l2.withUnsafeMutableBufferPointer { lp2 in
+                r2b.withUnsafeMutableBufferPointer { rp2 in
+                    r2.render(frameCount: frames, leftOut: lp2.baseAddress!, rightOut: rp2.baseAddress!)
+                }
+            }
+            var maxDiff: Float = 0
+            for i in 0..<frames {
+                maxDiff = max(maxDiff, max(abs(l1[i] - l2[i]), abs(r1b[i] - r2b[i])))
+            }
+            try check(maxDiff <= 1e-6, "Non-deterministic render diff \(maxDiff) for \(preset.name)")
+            try check(r1.overrunCount == 0, "Render overrun detected for \(preset.name)")
+        }
+    }
 }
 
 #if canImport(XCTest)
@@ -294,6 +337,29 @@ final class WaystationAudioXCTests: XCTestCase {
         for (name, testFn) in WaystationTestSuite.allTests() {
             try testFn()
             print("PASS: \(name)")
+        }
+    }
+
+    func testRenderPerformanceMeasure() {
+        let renderer = DSPRenderer(sampleRate: 48000.0)
+        renderer.applySnapshot(RenderSnapshot(
+            stimulus: StimulusParameters(kind: .binaural, carrierHz: 200, beatHz: 6, stimulusGain: 0.35),
+            outputGain: 0.35,
+            isPlaying: true,
+            targetEnvelopeGain: 1.0,
+            envelopeRampSeconds: 0.01,
+            generation: 1
+        ))
+        var left = [Float](repeating: 0, count: 512)
+        var right = [Float](repeating: 0, count: 512)
+        measure {
+            left.withUnsafeMutableBufferPointer { lPtr in
+                right.withUnsafeMutableBufferPointer { rPtr in
+                    for _ in 0..<100 {
+                        renderer.render(frameCount: 512, leftOut: lPtr.baseAddress!, rightOut: rPtr.baseAddress!)
+                    }
+                }
+            }
         }
     }
 }

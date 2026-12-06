@@ -22,14 +22,30 @@ public final class StereoAnalysisRingBuffer {
         rightBuffer.deallocate()
     }
 
-    /// Called exclusively from the real-time audio render thread.
+    /// Called once per render buffer from the real-time audio thread (1 memory barrier per block).
     @inline(__always)
-    public func push(left: Float, right: Float) {
-        let w = writeIndex
-        leftBuffer[w] = left
-        rightBuffer[w] = right
+    public func pushBlock(left: UnsafePointer<Float>, right: UnsafePointer<Float>, count: Int) {
+        guard count > 0 else { return }
+        var w = writeIndex
+        let cap = capacity
+        if count >= cap {
+            let start = count - cap
+            leftBuffer.update(from: left + start, count: cap)
+            rightBuffer.update(from: right + start, count: cap)
+            w = 0
+        } else {
+            let firstPart = min(count, cap - w)
+            (leftBuffer + w).update(from: left, count: firstPart)
+            (rightBuffer + w).update(from: right, count: firstPart)
+            let remaining = count - firstPart
+            if remaining > 0 {
+                leftBuffer.update(from: left + firstPart, count: remaining)
+                rightBuffer.update(from: right + firstPart, count: remaining)
+            }
+            w = (w + count) % cap
+        }
         OSMemoryBarrier()
-        writeIndex = (w + 1) % capacity
+        writeIndex = w
     }
 
     /// Called from the analysis/UI thread to copy up to `count` recent frames.

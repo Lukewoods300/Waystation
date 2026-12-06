@@ -1,5 +1,7 @@
 import Foundation
+import Accelerate
 import os.lock
+import os.signpost
 
 /// Fixed-capacity ambient slot for zero-allocation real-time rendering.
 public enum RenderAmbientSlotType {
@@ -118,6 +120,10 @@ public final class DSPRenderer {
     public private(set) var lastRMSLeft: Float = 0.0
     public private(set) var lastRMSRight: Float = 0.0
     public private(set) var clippingDetected: Bool = false
+    public private(set) var lastRenderDurationNs: UInt64 = 0
+    public private(set) var maxRenderDurationNs: UInt64 = 0
+    public private(set) var overrunCount: UInt64 = 0
+    public private(set) var lastBufferFrameCount: Int = 0
 
     public init(sampleRate: Double = 48000.0, ringBufferCapacity: Int = 16384) {
         self.sampleRate = max(8000.0, sampleRate)
@@ -162,6 +168,8 @@ public final class DSPRenderer {
     /// Real-time audio render method. Safe to call from CoreAudio/AVAudioSourceNode render thread
     /// or offline from tests/SignalValidator.
     public func render(frameCount: Int, leftOut: UnsafeMutablePointer<Float>, rightOut: UnsafeMutablePointer<Float>) {
+        let tStart = DispatchTime.now().uptimeNanoseconds
+
         // Try-lock so the audio thread NEVER blocks waiting for the UI thread.
         if os_unfair_lock_trylock(&snapshotLock) {
             if pendingSnapshot.generation != lastGeneration {
@@ -173,6 +181,21 @@ public final class DSPRenderer {
         }
 
         let sr = sampleRate
+        lastBufferFrameCount = frameCount
+
+        // Fast silence path when stopped and envelope has reached zero
+        if envelopeSmoother.current <= 0.000001 && envelopeSmoother.target == 0.0 && !activeSnapshot.isPlaying {
+            vDSP_vclr(leftOut, 1, vDSP_Length(frameCount))
+            vDSP_vclr(rightOut, 1, vDSP_Length(frameCount))
+            lastPeakLeft = 0.0
+            lastPeakRight = 0.0
+            lastRMSLeft = 0.0
+            lastRMSRight = 0.0
+            let elapsedNs = DispatchTime.now().uptimeNanoseconds - tStart
+            lastRenderDurationNs = elapsedNs
+            return
+        }
+
         let stim = activeSnapshot.stimulus.clamped(sampleRate: sr)
         var peakL: Float = 0.0
         var peakR: Float = 0.0
@@ -192,7 +215,6 @@ public final class DSPRenderer {
             if env <= 0.000001 && envelopeSmoother.target == 0.0 && !activeSnapshot.isPlaying {
                 leftOut[i] = 0.0
                 rightOut[i] = 0.0
-                analysisRingBuffer.push(left: 0.0, right: 0.0)
                 continue
             }
 
@@ -299,15 +321,25 @@ public final class DSPRenderer {
             if absR > peakR { peakR = absR }
             sumSqL += mixL * mixL
             sumSqR += mixR * mixR
-
-            analysisRingBuffer.push(left: fMixL, right: fMixR)
         }
+
+        analysisRingBuffer.pushBlock(left: leftOut, right: rightOut, count: frameCount)
 
         lastPeakLeft = peakL
         lastPeakRight = peakR
         if frameCount > 0 {
             lastRMSLeft = Float(sqrt(sumSqL / Double(frameCount)))
             lastRMSRight = Float(sqrt(sumSqR / Double(frameCount)))
+        }
+
+        let elapsedNs = DispatchTime.now().uptimeNanoseconds - tStart
+        lastRenderDurationNs = elapsedNs
+        if elapsedNs > maxRenderDurationNs {
+            maxRenderDurationNs = elapsedNs
+        }
+        let budgetNs = UInt64((Double(frameCount) / sr) * 1_000_000_000.0)
+        if elapsedNs > budgetNs {
+            overrunCount &+= 1
         }
     }
 
