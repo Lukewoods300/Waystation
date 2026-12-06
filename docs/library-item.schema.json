@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waystation.audio/schemas/library-item.schema.json",
+  "title": "Waystation Audio SessionComposition",
+  "description": "JSON Schema matching PersistenceStore.importCompositionJSON (SessionComposition) in WaystationAudioCore.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "notes",
+    "stages",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID string. Required by Codable, but overwritten with a fresh UUID on import."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name of the imported composition / Library preset."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Description shown on the Library card. If empty, UI displays 'Imported JSON composition'."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 timestamp (JSONDecoder.DateDecodingStrategy.iso8601)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 timestamp. Required by Codable, overwritten with current Date on import."
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/SessionStage"
+      }
+    }
+  },
+  "$defs": {
+    "SessionStage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "durationSeconds",
+        "stimulus",
+        "ambientLayers",
+        "ambientGain",
+        "transitionDurationSeconds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "durationSeconds": {
+          "type": "number",
+          "minimum": 1.0,
+          "description": "Stage duration in seconds. init() clamps >= 1.0; Codable accepts any Double."
+        },
+        "stimulus": {
+          "$ref": "#/$defs/StimulusParameters"
+        },
+        "ambientLayers": {
+          "type": "array",
+          "description": "Up to 8 active layers are rendered simultaneously by DSPRenderer.",
+          "items": {
+            "$ref": "#/$defs/AmbientLayerConfig"
+          }
+        },
+        "ambientGain": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Stage ambient master gain (linear 0.0...1.0, clamped in DSPRenderer)."
+        },
+        "frequencyRamp": {
+          "$ref": "#/$defs/FrequencyRampConfig",
+          "description": "Optional stage frequency ramp. Omit or set null if unused."
+        },
+        "transitionDurationSeconds": {
+          "type": "number",
+          "minimum": 0.0,
+          "description": "Stored metadata; SessionConductor currently uses DSPRenderer's 25 ms parameter smoother on stage change."
+        }
+      }
+    },
+    "FrequencyRampConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isEnabled",
+        "targetCarrierHz",
+        "targetBeatHz"
+      ],
+      "properties": {
+        "isEnabled": { "type": "boolean" },
+        "targetCarrierHz": { "type": "number", "minimum": 20.0, "maximum": 21600.0 },
+        "targetBeatHz": { "type": "number", "minimum": 0.0, "maximum": 200.0 }
+      }
+    },
+    "StimulusParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "binauralInputMode",
+        "carrierHz",
+        "beatHz",
+        "leftHz",
+        "rightHz",
+        "waveform",
+        "noiseColor",
+        "modulationDepth",
+        "pulseDutyCycle",
+        "sweepStartHz",
+        "sweepEndHz",
+        "sweepDurationSeconds",
+        "channelBalance",
+        "stimulusGain",
+        "envelope"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "binaural",
+            "pureTone",
+            "monaural",
+            "amplitudeModulated",
+            "isochronic",
+            "noise",
+            "frequencySweep",
+            "silence"
+          ]
+        },
+        "binauralInputMode": {
+          "type": "string",
+          "enum": ["carrierAndBeat", "independentChannels"]
+        },
+        "carrierHz": { "type": "number", "minimum": 20.0, "maximum": 21600.0 },
+        "beatHz": { "type": "number", "minimum": 0.0, "maximum": 200.0 },
+        "leftHz": { "type": "number", "minimum": 20.0, "maximum": 21600.0 },
+        "rightHz": { "type": "number", "minimum": 20.0, "maximum": 21600.0 },
+        "waveform": {
+          "type": "string",
+          "enum": ["sine", "triangle", "square", "sawtooth"]
+        },
+        "noiseColor": {
+          "type": "string",
+          "enum": ["white", "pink", "brownian"]
+        },
+        "modulationDepth": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "pulseDutyCycle": { "type": "number", "minimum": 0.1, "maximum": 0.9 },
+        "sweepStartHz": { "type": "number", "minimum": 20.0, "maximum": 21600.0 },
+        "sweepEndHz": { "type": "number", "minimum": 20.0, "maximum": 21600.0 },
+        "sweepDurationSeconds": { "type": "number", "minimum": 1.0 },
+        "channelBalance": { "type": "number", "minimum": -1.0, "maximum": 1.0 },
+        "stimulusGain": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "envelope": { "$ref": "#/$defs/EnvelopeConfig" }
+      }
+    },
+    "EnvelopeConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fadeInSeconds", "fadeOutSeconds"],
+      "properties": {
+        "fadeInSeconds": { "type": "number", "minimum": 0.0 },
+        "fadeOutSeconds": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "AmbientLayerConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "gain", "isEnabled"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "$ref": "#/$defs/AmbientLayerKind" },
+        "gain": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "isEnabled": { "type": "boolean" }
+      }
+    },
+    "AmbientLayerKind": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["noiseBed"],
+          "properties": {
+            "noiseBed": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["_0"],
+              "properties": {
+                "_0": {
+                  "type": "string",
+                  "enum": ["white", "pink", "brownian"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["synthesizedDrone"],
+          "properties": {
+            "synthesizedDrone": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["baseHz", "detuneCents"],
+              "properties": {
+                "baseHz": { "type": "number", "minimum": 20.0 },
+                "detuneCents": { "type": "number" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["audioFile"],
+          "properties": {
+            "audioFile": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name", "path"],
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "name": { "type": "string" },
+                "path": { "type": "string" }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

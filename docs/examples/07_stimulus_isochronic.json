@@ -1,0 +1,35 @@
+{
+  "id": "11111111-1111-4111-8111-111111111107",
+  "name": "Isochronic Pulse 220 Hz @ 5 Hz",
+  "notes": "220 Hz sine gated by 5 Hz raised-cosine Hann pulses at 50% duty cycle.",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222207",
+      "name": "Isochronic 5 Hz",
+      "durationSeconds": 600,
+      "stimulus": {
+        "kind": "isochronic",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 220,
+        "beatHz": 5,
+        "leftHz": 220,
+        "rightHz": 220,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.30,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [],
+      "ambientGain": 0.0,
+      "transitionDurationSeconds": 2.0
+    }
+  ]
+}

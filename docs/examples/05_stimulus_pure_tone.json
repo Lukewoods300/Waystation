@@ -1,0 +1,35 @@
+{
+  "id": "11111111-1111-4111-8111-111111111105",
+  "name": "Pure Tone Triangle 220 Hz",
+  "notes": "PolyBLEP band-limited triangle waveform at 220 Hz.",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222205",
+      "name": "Triangle 220 Hz",
+      "durationSeconds": 600,
+      "stimulus": {
+        "kind": "pureTone",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 220,
+        "beatHz": 0,
+        "leftHz": 220,
+        "rightHz": 220,
+        "waveform": "triangle",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.28,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [],
+      "ambientGain": 0.0,
+      "transitionDurationSeconds": 2.0
+    }
+  ]
+}

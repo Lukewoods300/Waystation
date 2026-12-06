@@ -1,0 +1,60 @@
+{
+  "id": "11111111-1111-4111-8111-111111111112",
+  "name": "All Ambient Layer Kinds",
+  "notes": "Demonstrates noiseBed, synthesizedDrone, and audioFile layer JSON shapes.",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222214",
+      "name": "Three Ambient Beds",
+      "durationSeconds": 600,
+      "stimulus": {
+        "kind": "silence",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 200,
+        "beatHz": 0,
+        "leftHz": 200,
+        "rightHz": 200,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.0,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [
+        {
+          "id": "33333333-3333-4333-8333-333333333321",
+          "kind": { "noiseBed": { "_0": "pink" } },
+          "gain": 0.25,
+          "isEnabled": true
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333322",
+          "kind": { "synthesizedDrone": { "baseHz": 110.0, "detuneCents": 4.0 } },
+          "gain": 0.20,
+          "isEnabled": true
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333323",
+          "kind": {
+            "audioFile": {
+              "id": "44444444-4444-4444-8444-444444444401",
+              "name": "local_recording.wav",
+              "path": "/Users/Luke/Music/local_recording.wav"
+            }
+          },
+          "gain": 0.30,
+          "isEnabled": false
+        }
+      ],
+      "ambientGain": 0.35,
+      "transitionDurationSeconds": 3.0
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "11111111-1111-4111-8111-111111111103",
+  "name": "Binaural Independent Channels (210 / 222 Hz)",
+  "notes": "Uses independentChannels mode: 210 Hz left, 222 Hz right (12 Hz beat, 216 Hz mean carrier).",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222203",
+      "name": "Independent L/R Binaural",
+      "durationSeconds": 600,
+      "stimulus": {
+        "kind": "binaural",
+        "binauralInputMode": "independentChannels",
+        "carrierHz": 200,
+        "beatHz": 6,
+        "leftHz": 210,
+        "rightHz": 222,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.30,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [],
+      "ambientGain": 0.0,
+      "transitionDurationSeconds": 2.0
+    }
+  ]
+}

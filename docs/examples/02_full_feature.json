@@ -1,0 +1,56 @@
+{
+  "id": "11111111-1111-4111-8111-111111111102",
+  "name": "Full Feature Binaural + Ambient",
+  "notes": "200 Hz carrier, 6 Hz beat, pink noise + 110 Hz drone, with 20-minute frequency ramp.",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222202",
+      "name": "Ramped Binaural + Dual Ambient",
+      "durationSeconds": 1200,
+      "stimulus": {
+        "kind": "binaural",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 200,
+        "beatHz": 6,
+        "leftHz": 197,
+        "rightHz": 203,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0.0,
+        "stimulusGain": 0.32,
+        "envelope": {
+          "fadeInSeconds": 4.0,
+          "fadeOutSeconds": 6.0
+        }
+      },
+      "ambientLayers": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "kind": { "noiseBed": { "_0": "pink" } },
+          "gain": 0.25,
+          "isEnabled": true
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "kind": { "synthesizedDrone": { "baseHz": 110.0, "detuneCents": 4.0 } },
+          "gain": 0.18,
+          "isEnabled": true
+        }
+      ],
+      "ambientGain": 0.28,
+      "frequencyRamp": {
+        "isEnabled": true,
+        "targetCarrierHz": 180.0,
+        "targetBeatHz": 4.0
+      },
+      "transitionDurationSeconds": 5.0
+    }
+  ]
+}

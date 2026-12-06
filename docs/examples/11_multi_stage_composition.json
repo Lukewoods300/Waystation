@@ -1,0 +1,113 @@
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "name": "Three-Stage Focus Arc (20 min)",
+  "notes": "5 min pink noise settle, 10 min 14 Hz binaural, 5 min ramp down to 8 Hz.",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222211",
+      "name": "1. Ambient Settle",
+      "durationSeconds": 300,
+      "stimulus": {
+        "kind": "silence",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 220,
+        "beatHz": 14,
+        "leftHz": 213,
+        "rightHz": 227,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.0,
+        "envelope": { "fadeInSeconds": 3, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [
+        {
+          "id": "33333333-3333-4333-8333-333333333311",
+          "kind": { "noiseBed": { "_0": "pink" } },
+          "gain": 0.25,
+          "isEnabled": true
+        }
+      ],
+      "ambientGain": 0.30,
+      "transitionDurationSeconds": 5.0
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222212",
+      "name": "2. Steady 14 Hz Binaural",
+      "durationSeconds": 600,
+      "stimulus": {
+        "kind": "binaural",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 220,
+        "beatHz": 14,
+        "leftHz": 213,
+        "rightHz": 227,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.30,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [
+        {
+          "id": "33333333-3333-4333-8333-333333333312",
+          "kind": { "noiseBed": { "_0": "pink" } },
+          "gain": 0.20,
+          "isEnabled": true
+        }
+      ],
+      "ambientGain": 0.22,
+      "transitionDurationSeconds": 5.0
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222213",
+      "name": "3. Ramp 14 Hz -> 8 Hz",
+      "durationSeconds": 300,
+      "stimulus": {
+        "kind": "binaural",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 220,
+        "beatHz": 14,
+        "leftHz": 213,
+        "rightHz": 227,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.28,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 4 }
+      },
+      "ambientLayers": [
+        {
+          "id": "33333333-3333-4333-8333-333333333313",
+          "kind": { "noiseBed": { "_0": "brownian" } },
+          "gain": 0.20,
+          "isEnabled": true
+        }
+      ],
+      "ambientGain": 0.20,
+      "frequencyRamp": {
+        "isEnabled": true,
+        "targetCarrierHz": 200,
+        "targetBeatHz": 8
+      },
+      "transitionDurationSeconds": 5.0
+    }
+  ]
+}

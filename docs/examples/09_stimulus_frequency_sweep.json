@@ -1,0 +1,35 @@
+{
+  "id": "11111111-1111-4111-8111-111111111109",
+  "name": "Frequency Sweep 160 to 320 Hz",
+  "notes": "10-minute linear phase-continuous sine sweep from 160 Hz to 320 Hz.",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222209",
+      "name": "160 -> 320 Hz Glide",
+      "durationSeconds": 600,
+      "stimulus": {
+        "kind": "frequencySweep",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 160,
+        "beatHz": 0,
+        "leftHz": 160,
+        "rightHz": 160,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 160,
+        "sweepEndHz": 320,
+        "sweepDurationSeconds": 600,
+        "channelBalance": 0,
+        "stimulusGain": 0.28,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [],
+      "ambientGain": 0.0,
+      "transitionDurationSeconds": 2.0
+    }
+  ]
+}

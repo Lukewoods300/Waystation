@@ -1,0 +1,35 @@
+{
+  "id": "11111111-1111-4111-8111-111111111104",
+  "name": "Monaural Beat (200 Hz / 8 Hz)",
+  "notes": "Acoustic sum of 196 Hz and 204 Hz sent identically to both channels.",
+  "createdAt": "2026-12-06T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00Z",
+  "stages": [
+    {
+      "id": "22222222-2222-4222-8222-222222222204",
+      "name": "Monaural 8 Hz",
+      "durationSeconds": 600,
+      "stimulus": {
+        "kind": "monaural",
+        "binauralInputMode": "carrierAndBeat",
+        "carrierHz": 200,
+        "beatHz": 8,
+        "leftHz": 196,
+        "rightHz": 204,
+        "waveform": "sine",
+        "noiseColor": "pink",
+        "modulationDepth": 0.75,
+        "pulseDutyCycle": 0.5,
+        "sweepStartHz": 180,
+        "sweepEndHz": 240,
+        "sweepDurationSeconds": 60,
+        "channelBalance": 0,
+        "stimulusGain": 0.32,
+        "envelope": { "fadeInSeconds": 2, "fadeOutSeconds": 3 }
+      },
+      "ambientLayers": [],
+      "ambientGain": 0.0,
+      "transitionDurationSeconds": 2.0
+    }
+  ]
+}

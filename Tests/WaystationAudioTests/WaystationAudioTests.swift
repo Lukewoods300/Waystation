@@ -34,7 +34,8 @@ public enum WaystationTestSuite {
             ("testSessionCompositionTimingAndPersistence", testSessionCompositionTimingAndPersistence),
             ("testSignalValidatorWAVExport", testSignalValidatorWAVExport),
             ("testAmbientLayersAndBackupArchive", testAmbientLayersAndBackupArchive),
-            ("testRenderDeterminismNullAndBudget", testRenderDeterminismNullAndBudget)
+            ("testRenderDeterminismNullAndBudget", testRenderDeterminismNullAndBudget),
+            ("testLibraryJSONExamplesImportAndValidation", testLibraryJSONExamplesImportAndValidation)
         ]
     }
 
@@ -327,6 +328,49 @@ public enum WaystationTestSuite {
             }
             try check(maxDiff <= 1e-6, "Non-deterministic render diff \(maxDiff) for \(preset.name)")
             try check(r1.overrunCount == 0, "Render overrun detected for \(preset.name)")
+        }
+    }
+
+    public static func testLibraryJSONExamplesImportAndValidation() throws {
+        let cwd = FileManager.default.currentDirectoryPath
+        let examplesDir = URL(fileURLWithPath: cwd).appendingPathComponent("docs/examples")
+        let files = try FileManager.default.contentsOfDirectory(at: examplesDir, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        try check(files.count == 15, "Expected 15 example JSON files in docs/examples, found \(files.count)")
+
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("WaystationExamplesTest_\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let store = PersistenceStore(baseDirectory: tempDir)
+
+        for fileURL in files {
+            let name = fileURL.lastPathComponent
+            if name.contains("_invalid_") {
+                var didThrow = false
+                do {
+                    _ = try store.importCompositionJSON(from: fileURL)
+                } catch {
+                    didThrow = true
+                    if name.hasPrefix("13_") {
+                        guard case DecodingError.typeMismatch = error else {
+                            throw Failure(description: "Expected DecodingError.typeMismatch for \(name), got \(error)")
+                        }
+                    } else if name.hasPrefix("14_") {
+                        guard case DecodingError.keyNotFound = error else {
+                            throw Failure(description: "Expected DecodingError.keyNotFound for \(name), got \(error)")
+                        }
+                    } else if name.hasPrefix("15_") {
+                        guard case DecodingError.dataCorrupted = error else {
+                            throw Failure(description: "Expected DecodingError.dataCorrupted for \(name), got \(error)")
+                        }
+                    }
+                }
+                try check(didThrow, "Invalid example \(name) unexpectedly succeeded import")
+            } else {
+                let comp = try store.importCompositionJSON(from: fileURL)
+                try check(!comp.name.isEmpty, "Valid example \(name) had empty name")
+                try check(!comp.stages.isEmpty, "Valid example \(name) had no stages")
+            }
         }
     }
 }
