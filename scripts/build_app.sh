@@ -21,8 +21,9 @@ for sz in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET_DIR" -o "$RESOURCES_DIR/AppIcon.icns"
 
-echo "2. Compiling WaystationAudioCore..."
+echo "2. Compiling WaystationAudioCore (Release -O -whole-module-optimization)..."
 swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.5 \
+  -O -whole-module-optimization \
   -parse-as-library \
   -emit-module -emit-library \
   -module-name WaystationAudioCore \
@@ -32,8 +33,9 @@ swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.5 \
 
 cp "$MACOS_DIR/libWaystationAudioCore.dylib" "$BUILD_DIR/libWaystationAudioCore.dylib"
 
-echo "3. Compiling WaystationAudio SwiftUI App..."
+echo "3. Compiling WaystationAudio SwiftUI App (Release -O -whole-module-optimization)..."
 swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.5 \
+  -O -whole-module-optimization \
   -parse-as-library \
   -I "$BUILD_DIR" -L "$MACOS_DIR" -lWaystationAudioCore \
   -Xlinker -rpath -Xlinker @executable_path \

@@ -6,8 +6,9 @@ BUILD_DIR="$ROOT_DIR/.build/cli"
 SDK_PATH="$(xcrun --show-sdk-path)"
 mkdir -p "$BUILD_DIR"
 
-echo "Building WaystationAudioCore..."
+echo "Building WaystationAudioCore (Release -O -whole-module-optimization)..."
 swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.5 \
+  -O -whole-module-optimization \
   -emit-module -emit-library \
   -module-name WaystationAudioCore \
   -emit-module-path "$BUILD_DIR/WaystationAudioCore.swiftmodule" \
