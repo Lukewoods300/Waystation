@@ -6,14 +6,16 @@ public struct ObservatoryView: View {
     @ObservedObject var conductor: SessionConductor
     @ObservedObject var engine: AudioEngineService
     @ObservedObject var store: PersistenceStore
+    let isVisible: Bool
 
     @State private var showAdvancedControls: Bool = true
     @State private var showTechnicalPanel: Bool = false
 
-    public init(conductor: SessionConductor, engine: AudioEngineService, store: PersistenceStore) {
+    public init(conductor: SessionConductor, engine: AudioEngineService, store: PersistenceStore, isVisible: Bool = true) {
         self.conductor = conductor
         self.engine = engine
         self.store = store
+        self.isVisible = isVisible
     }
 
     private var isPlaying: Bool { engine.playbackState == .playing }
@@ -74,10 +76,11 @@ public struct ObservatoryView: View {
 
                     OrganicFieldCanvas(
                         stimulus: stim,
-                        rmsLevel: engine.latestRMSLevel,
+                        rmsProvider: { engine.latestRMSLevel },
                         activeLayerCount: conductor.liveAmbientLayers.filter(\.isEnabled).count,
                         progress: conductor.progress,
                         isPlaying: isPlaying,
+                        isVisible: isVisible,
                         reduceMotionOverride: store.settings.reduceMotionOverride
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))

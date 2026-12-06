@@ -118,9 +118,14 @@ public struct MainWorkspaceView: View {
 
             // Active Workspace
             ZStack {
-                ObservatoryView(conductor: conductor, engine: engine, store: store)
-                    .opacity(selectedTab == .observatory ? 1 : 0)
-                    .allowsHitTesting(selectedTab == .observatory)
+                ObservatoryView(
+                    conductor: conductor,
+                    engine: engine,
+                    store: store,
+                    isVisible: selectedTab == .observatory
+                )
+                .opacity(selectedTab == .observatory ? 1 : 0)
+                .allowsHitTesting(selectedTab == .observatory)
 
                 if selectedTab == .library {
                     LibraryView(store: store, conductor: conductor) {

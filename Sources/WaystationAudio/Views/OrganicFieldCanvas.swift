@@ -1,41 +1,53 @@
 import SwiftUI
+import AppKit
 import WaystationAudioCore
 
 /// Living dark DORFic field visualization driven by actual stimulus parameters and RMS amplitude.
 /// Represents acoustic/signal geometry only (not a neurological measurement).
 public struct OrganicFieldCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @State private var isWindowVisible: Bool = true
 
     public let stimulus: StimulusParameters
-    public let rmsLevel: Double
+    public let rmsProvider: () -> Double
     public let activeLayerCount: Int
     public let progress: Double
     public let isPlaying: Bool
+    public let isVisible: Bool
     public let reduceMotionOverride: Bool
+
+    // Precomputed unit-circle table for 120-step organic rings
+    private static let ringSteps = 120
+    private static let unitCos: [Double] = (0...120).map { cos((Double($0) / 120.0) * 2.0 * .pi) }
+    private static let unitSin: [Double] = (0...120).map { sin((Double($0) / 120.0) * 2.0 * .pi) }
+    private static let thetas: [Double] = (0...120).map { (Double($0) / 120.0) * 2.0 * .pi }
 
     public init(
         stimulus: StimulusParameters,
-        rmsLevel: Double,
+        rmsProvider: @escaping () -> Double,
         activeLayerCount: Int,
         progress: Double,
         isPlaying: Bool,
+        isVisible: Bool = true,
         reduceMotionOverride: Bool = false
     ) {
         self.stimulus = stimulus
-        self.rmsLevel = rmsLevel
+        self.rmsProvider = rmsProvider
         self.activeLayerCount = activeLayerCount
         self.progress = progress
         self.isPlaying = isPlaying
+        self.isVisible = isVisible
         self.reduceMotionOverride = reduceMotionOverride
     }
 
     private var shouldAnimate: Bool {
-        !systemReduceMotion && !reduceMotionOverride
+        !systemReduceMotion && !reduceMotionOverride && isPlaying && isVisible && isWindowVisible
     }
 
     public var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !shouldAnimate)) { timeline in
             let time = shouldAnimate ? timeline.date.timeIntervalSinceReferenceDate : 0.0
+            let rmsLevel = isPlaying ? rmsProvider() : 0.0
             Canvas { context, size in
                 let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
                 let minDim = min(size.width, size.height)
@@ -60,12 +72,12 @@ public struct OrganicFieldCanvas: View {
                 )
 
                 // 2. Subtle drifting luminous particles (distant stars / forest light)
-                let particleCount = 28 + min(16, activeLayerCount * 4)
+                let particleCount = 24 + min(12, activeLayerCount * 3)
                 for i in 0..<particleCount {
                     let seed = Double(i) * 1.61803398875
                     let orbit = minDim * (0.14 + 0.32 * ((seed * 3.17).truncatingRemainder(dividingBy: 1.0)))
                     let speed = 0.025 + 0.02 * ((seed * 7.13).truncatingRemainder(dividingBy: 1.0))
-                    let angle = seed * 6.283 + time * speed * (isPlaying ? 1.0 : 0.25)
+                    let angle = seed * 6.283 + time * speed
                     let px = center.x + cos(angle) * orbit
                     let py = center.y + sin(angle * 0.93) * orbit * 0.88
                     let pSize = 1.3 + ((seed * 5.0).truncatingRemainder(dividingBy: 1.8))
@@ -84,18 +96,17 @@ public struct OrganicFieldCanvas: View {
                 for rIdx in 0..<ringCount {
                     let fraction = Double(rIdx) / Double(ringCount - 1)
                     let ringRadius = baseRadius * (0.68 + fraction * 0.65) * (1.0 + breath)
-                    let lobes = Int(round(3.0 + carrierFactor * 0.5)) + rIdx
-                    let phaseShift = time * (isPlaying ? 0.18 + beat * 0.015 : 0.03) * (rIdx % 2 == 0 ? 1.0 : -0.7)
+                    let lobes = Double(Int(round(3.0 + carrierFactor * 0.5)) + rIdx)
+                    let phaseShift = time * (isPlaying ? 0.18 + beat * 0.015 : 0.0) * (rIdx % 2 == 0 ? 1.0 : -0.7)
                     let warpAmp = (isPlaying ? 4.5 + min(10.0, rmsLevel * 32.0) : 2.2) * (0.6 + fraction * 0.5)
 
                     var path = Path()
-                    let steps = 120
-                    for s in 0...steps {
-                        let theta = (Double(s) / Double(steps)) * 2.0 * Double.pi
-                        let organicOffset = sin(theta * Double(lobes) + phaseShift) * warpAmp
+                    for s in 0...Self.ringSteps {
+                        let theta = Self.thetas[s]
+                        let organicOffset = sin(theta * lobes + phaseShift) * warpAmp
                             + cos(theta * 2.0 - phaseShift * 0.6) * (warpAmp * 0.45)
                         let r = ringRadius + organicOffset
-                        let pt = CGPoint(x: center.x + cos(theta) * r, y: center.y + sin(theta) * r)
+                        let pt = CGPoint(x: center.x + Self.unitCos[s] * r, y: center.y + Self.unitSin[s] * r)
                         if s == 0 {
                             path.move(to: pt)
                         } else {
@@ -126,6 +137,12 @@ public struct OrganicFieldCanvas: View {
                         style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
                     )
                 }
+            }
+            .drawingGroup()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
+            if let win = note.object as? NSWindow {
+                isWindowVisible = win.occlusionState.contains(.visible) && !win.isMiniaturized
             }
         }
     }
