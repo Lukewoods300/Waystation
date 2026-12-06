@@ -92,9 +92,7 @@ public struct ObservatoryView: View {
                             .tracking(2.2)
                             .foregroundColor(isPlaying ? DORFicTheme.paleGold : DORFicTheme.ash)
 
-                        Text(DORFicTheme.formatDuration(conductor.remainingSeconds))
-                            .font(.system(size: 38, weight: .ultraLight, design: .monospaced))
-                            .foregroundColor(DORFicTheme.parchment)
+                        SessionTimerReadoutView(clock: conductor.clock)
 
                         if stim.kind == .binaural || stim.kind == .monaural {
                             HStack(spacing: 22) {
@@ -220,9 +218,7 @@ public struct ObservatoryView: View {
                         Slider(value: $conductor.quickDurationSeconds, in: 60...3600, step: 60)
                             .tint(DORFicTheme.mutedMoss)
                             .disabled(isPlaying)
-                        Text("Elapsed: \(DORFicTheme.formatDuration(conductor.elapsedSeconds))")
-                            .font(.system(size: 10.5, design: .monospaced))
-                            .foregroundColor(DORFicTheme.ash)
+                        SessionElapsedTextView(clock: conductor.clock)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -511,5 +507,25 @@ public struct ObservatoryView: View {
                 }
             }
         }
+    }
+}
+
+private struct SessionTimerReadoutView: View {
+    @ObservedObject var clock: PlaybackClockStore
+
+    var body: some View {
+        Text(DORFicTheme.formatDuration(clock.remainingSeconds))
+            .font(.system(size: 38, weight: .ultraLight, design: .monospaced))
+            .foregroundColor(DORFicTheme.parchment)
+    }
+}
+
+private struct SessionElapsedTextView: View {
+    @ObservedObject var clock: PlaybackClockStore
+
+    var body: some View {
+        Text("Elapsed: \(DORFicTheme.formatDuration(clock.elapsedSeconds))")
+            .font(.system(size: 10.5, design: .monospaced))
+            .foregroundColor(DORFicTheme.ash)
     }
 }

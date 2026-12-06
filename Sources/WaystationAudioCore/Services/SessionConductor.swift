@@ -1,5 +1,23 @@
 import Foundation
 
+/// Leaf ObservableObject for 1 Hz session clock display so parameter sliders
+/// in ObservatoryView are never invalidated by timer ticks.
+public final class PlaybackClockStore: ObservableObject {
+    @Published public var elapsedSeconds: Double = 0.0
+    @Published public var totalDurationSeconds: Double = 900.0
+
+    public init() {}
+
+    public var progress: Double {
+        guard totalDurationSeconds > 0 else { return 0 }
+        return min(1.0, max(0.0, elapsedSeconds / totalDurationSeconds))
+    }
+
+    public var remainingSeconds: Double {
+        max(0.0, totalDurationSeconds - elapsedSeconds)
+    }
+}
+
 /// High-level playback conductor coordinating single-stimulus Observatory sessions
 /// and multi-stage Library presets/compositions.
 public final class SessionConductor: ObservableObject {
@@ -11,13 +29,15 @@ public final class SessionConductor: ObservableObject {
 
     @Published public private(set) var activeComposition: SessionComposition?
     @Published public private(set) var currentStageIndex: Int = 0
-    @Published public private(set) var elapsedSeconds: Double = 0.0
-    @Published public private(set) var totalDurationSeconds: Double = 900.0
 
+    public let clock = PlaybackClockStore()
     public let engine: AudioEngineService
     public let store: PersistenceStore
 
     private var schedulerTimer: Timer?
+    private var elapsedInternal: Double = 0.0
+    private var totalInternal: Double = 900.0
+    private var lastPublishedSecond: Int = -1
     private var stageElapsedSeconds: Double = 0.0
     private var lastTickDate: Date?
 
@@ -29,13 +49,12 @@ public final class SessionConductor: ObservableObject {
     }
 
     public var progress: Double {
-        guard totalDurationSeconds > 0 else { return 0 }
-        return min(1.0, max(0.0, elapsedSeconds / totalDurationSeconds))
+        guard totalInternal > 0 else { return 0 }
+        return min(1.0, max(0.0, elapsedInternal / totalInternal))
     }
 
-    public var remainingSeconds: Double {
-        max(0.0, totalDurationSeconds - elapsedSeconds)
-    }
+    public var elapsedSeconds: Double { elapsedInternal }
+    public var remainingSeconds: Double { max(0.0, totalInternal - elapsedInternal) }
 
     public var currentStageName: String {
         if let comp = activeComposition, comp.stages.indices.contains(currentStageIndex) {
@@ -48,9 +67,12 @@ public final class SessionConductor: ObservableObject {
     public func startLiveObservatorySession() {
         activeComposition = nil
         currentStageIndex = 0
-        elapsedSeconds = 0.0
+        elapsedInternal = 0.0
         stageElapsedSeconds = 0.0
-        totalDurationSeconds = max(5.0, quickDurationSeconds)
+        totalInternal = max(5.0, quickDurationSeconds)
+        lastPublishedSecond = 0
+        clock.elapsedSeconds = 0.0
+        clock.totalDurationSeconds = totalInternal
 
         engine.start(
             stimulus: liveStimulus,
@@ -66,9 +88,12 @@ public final class SessionConductor: ObservableObject {
         guard !composition.stages.isEmpty else { return }
         activeComposition = composition
         currentStageIndex = 0
-        elapsedSeconds = 0.0
+        elapsedInternal = 0.0
         stageElapsedSeconds = 0.0
-        totalDurationSeconds = max(1.0, composition.totalDurationSeconds)
+        totalInternal = max(1.0, composition.totalDurationSeconds)
+        lastPublishedSecond = 0
+        clock.elapsedSeconds = 0.0
+        clock.totalDurationSeconds = totalInternal
 
         let first = composition.stages[0]
         liveStimulus = first.stimulus
@@ -125,9 +150,12 @@ public final class SessionConductor: ObservableObject {
     private func startTimer() {
         schedulerTimer?.invalidate()
         lastTickDate = Date()
-        schedulerTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        // 4 Hz is plenty for stage/ramp scheduling; clock UI updates at 1 Hz only when whole second changes.
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             self?.tick()
         }
+        timer.tolerance = 0.05
+        schedulerTimer = timer
     }
 
     private func tick() {
@@ -136,12 +164,18 @@ public final class SessionConductor: ObservableObject {
         lastTickDate = now
         guard dt > 0, engine.playbackState == .playing else { return }
 
-        elapsedSeconds += dt
+        elapsedInternal += dt
         stageElapsedSeconds += dt
+
+        let wholeSec = Int(elapsedInternal)
+        if wholeSec != lastPublishedSecond {
+            lastPublishedSecond = wholeSec
+            clock.elapsedSeconds = elapsedInternal
+        }
 
         if let comp = activeComposition {
             advanceComposition(comp)
-        } else if elapsedSeconds >= totalDurationSeconds {
+        } else if elapsedInternal >= totalInternal {
             stop()
         }
     }
