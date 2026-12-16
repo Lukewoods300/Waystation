@@ -10,7 +10,7 @@ public enum WorkspaceTab: String, CaseIterable, Identifiable {
 
     public var title: String {
         switch self {
-        case .observatory: return "Observatory"
+        case .observatory: return "Studio"
         case .library: return "Library"
         case .settings: return "Settings"
         }
@@ -18,8 +18,8 @@ public enum WorkspaceTab: String, CaseIterable, Identifiable {
 
     public var iconName: String {
         switch self {
-        case .observatory: return "circle.hexagongrid"
-        case .library: return "books.vertical"
+        case .observatory: return "slider.horizontal.3"
+        case .library: return "waveform"
         case .settings: return "slider.horizontal.3"
         }
     }
@@ -31,7 +31,7 @@ public struct MainWorkspaceView: View {
     @ObservedObject var engine: AudioEngineService
     @ObservedObject var conductor: SessionConductor
 
-    @State private var selectedTab: WorkspaceTab = .observatory
+    @State private var selectedTab: WorkspaceTab = .library
 
     public init(
         store: PersistenceStore,

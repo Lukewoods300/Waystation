@@ -63,6 +63,14 @@ public final class SessionConductor: ObservableObject {
         return liveStimulus.kind.displayName
     }
 
+    /// Switches the conductor back to direct single-stage editing.
+    /// Call only when playback is stopped so an active composition is never interrupted.
+    public func prepareLiveEditing() {
+        guard engine.playbackState == .stopped else { return }
+        activeComposition = nil
+        currentStageIndex = 0
+    }
+
     /// Starts a direct Observatory session with the current `liveStimulus` and `liveAmbientLayers`.
     public func startLiveObservatorySession() {
         activeComposition = nil
