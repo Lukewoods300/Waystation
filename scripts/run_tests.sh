@@ -7,7 +7,7 @@ SDK_PATH="$(xcrun --show-sdk-path)"
 mkdir -p "$BUILD_DIR"
 
 echo "Building WaystationAudioCore (Release -O -whole-module-optimization)..."
-swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.5 \
+swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.0 \
   -O -whole-module-optimization \
   -emit-module -emit-library \
   -module-name WaystationAudioCore \
@@ -35,7 +35,7 @@ if failed > 0 { exit(1) }
 EOF
 
 echo "Building & running WaystationTests..."
-swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.5 \
+swiftc -sdk "$SDK_PATH" -target arm64-apple-macosx13.0 \
   -I "$BUILD_DIR" -L "$BUILD_DIR" -lWaystationAudioCore \
   -Xlinker -rpath -Xlinker @executable_path \
   "$ROOT_DIR/Tests/WaystationAudioTests/WaystationAudioTests.swift" \
