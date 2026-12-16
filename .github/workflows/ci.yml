@@ -1,0 +1,32 @@
+name: macOS 13 compatibility
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Swift 5.9 / macOS 13
+    runs-on: macos-13
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode and Swift toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          swift --version | grep -E "Swift version 5\\.(8|9)(\\.|$)"
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build all targets
+        run: swift build
