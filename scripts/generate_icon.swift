@@ -47,9 +47,9 @@ let bgGrad = CGGradient(colorsSpace: colorSpace, colors: bgColors, locations: [0
 let center = CGPoint(x: CGFloat(size) * 0.5, y: CGFloat(size) * 0.5)
 cg.drawRadialGradient(bgGrad, startCenter: center, startRadius: 20, endCenter: center, endRadius: 520, options: [.drawsAfterEndLocation])
 
-// 2. Subtle warm bronze atmospheric glow in center
+// 2. Subtle DORFic orange atmospheric glow in center
 let glowColors = [
-    CGColor(red: 0.714, green: 0.518, blue: 0.259, alpha: 0.22),
+    CGColor(red: 0.851, green: 0.306, blue: 0.059, alpha: 0.26),
     CGColor(red: 0.290, green: 0.365, blue: 0.306, alpha: 0.10),
     CGColor(red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0)
 ] as CFArray
@@ -73,10 +73,10 @@ for (idx, baseR) in ringRadii.enumerated() {
     path.closeSubpath()
     cg.addPath(path)
     if idx == 0 {
-        cg.setStrokeColor(CGColor(red: 0.875, green: 0.769, blue: 0.549, alpha: 0.85))
+        cg.setStrokeColor(CGColor(red: 1.000, green: 0.420, blue: 0.102, alpha: 0.92))
         cg.setLineWidth(5.5)
     } else if idx == 1 {
-        cg.setStrokeColor(CGColor(red: 0.714, green: 0.518, blue: 0.259, alpha: 0.55))
+        cg.setStrokeColor(CGColor(red: 0.851, green: 0.306, blue: 0.059, alpha: 0.60))
         cg.setLineWidth(3.5)
     } else {
         cg.setStrokeColor(CGColor(red: 0.451, green: 0.529, blue: 0.467, alpha: 0.42 - CGFloat(idx) * 0.08))
@@ -92,14 +92,14 @@ for i in 0..<4 {
     let p2 = CGPoint(x: center.x + cos(angle) * 375, y: center.y + sin(angle) * 375)
     cg.move(to: p1)
     cg.addLine(to: p2)
-    cg.setStrokeColor(CGColor(red: 0.875, green: 0.769, blue: 0.549, alpha: 0.45))
+    cg.setStrokeColor(CGColor(red: 1.000, green: 0.420, blue: 0.102, alpha: 0.55))
     cg.setLineWidth(3.0)
     cg.strokePath()
 }
 
-// 5. Central luminous pale-gold core
+// 5. Central luminous DORFic orange core
 let coreRect = CGRect(x: center.x - 18, y: center.y - 18, width: 36, height: 36)
-cg.setFillColor(CGColor(red: 0.875, green: 0.769, blue: 0.549, alpha: 0.92))
+cg.setFillColor(CGColor(red: 1.000, green: 0.420, blue: 0.102, alpha: 0.96))
 cg.fillEllipse(in: coreRect)
 
 // 6. Subtle outer hairline border

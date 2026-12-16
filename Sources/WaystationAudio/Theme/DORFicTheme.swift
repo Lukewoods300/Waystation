@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Dark DORFic visual system: obsidian, midnight forest, muted moss, aged bronze,
-/// warm amber, and restrained pale gold.
+/// Dark DORFic visual system: obsidian, midnight forest, muted moss, and vivid DORFic orange.
 public enum DORFicTheme {
     // MARK: - Core Palette
     public static let obsidian = Color(red: 0.035, green: 0.043, blue: 0.039)       // #090B0A
@@ -11,9 +10,9 @@ public enum DORFicTheme {
     public static let mutedMoss = Color(red: 0.290, green: 0.365, blue: 0.306)      // #4A5D4E
     public static let sageMist = Color(red: 0.451, green: 0.529, blue: 0.467)       // #738777
 
-    public static let agedBronze = Color(red: 0.486, green: 0.376, blue: 0.243)     // #7C603E
-    public static let warmAmber = Color(red: 0.714, green: 0.518, blue: 0.259)      // #B68442
-    public static let paleGold = Color(red: 0.875, green: 0.769, blue: 0.549)       // #DFC48C
+    public static let agedBronze = Color(red: 0.620, green: 0.220, blue: 0.043)     // #9E380B (deep DORFic rust)
+    public static let warmAmber = Color(red: 0.851, green: 0.306, blue: 0.059)      // #D94E0F (burnt DORFic orange)
+    public static let paleGold = Color(red: 1.000, green: 0.420, blue: 0.102)       // #FF6B1A (bright DORFic orange)
 
     public static let parchment = Color(red: 0.902, green: 0.886, blue: 0.847)      // #E6E2D8
     public static let lichen = Color(red: 0.639, green: 0.659, blue: 0.620)         // #A3A89E
