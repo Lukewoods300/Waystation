@@ -1,0 +1,45 @@
+name: macOS 13 compatibility
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Swift 5.9.2 / macOS 13 deployment target
+    # macos-13 and macos-14 hosted images are retired. Pin the oldest
+    # installed Xcode SDK to minimize compiler/SDK drift with Swift 5.9.2.
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16.0 SDK
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_16.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version | grep -F "15.0"
+
+      - name: Install Swift 5.9.2
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "5.9.2"
+
+      - name: Verify toolchain and deployment target
+        run: |
+          swift --version
+          swift --version | grep -F "Swift version 5.9.2"
+          grep -F 'macOS(.v13)' Package.swift
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build all targets
+        run: swift build
