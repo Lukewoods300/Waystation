@@ -8,7 +8,7 @@ public struct ObservatoryView: View {
     @ObservedObject var store: PersistenceStore
     let isVisible: Bool
 
-    @State private var showAdvancedControls: Bool = true
+    @State private var showAdvancedControls: Bool = false
     @State private var showTechnicalPanel: Bool = false
 
     public init(conductor: SessionConductor, engine: AudioEngineService, store: PersistenceStore, isVisible: Bool = true) {
@@ -28,7 +28,7 @@ public struct ObservatoryView: View {
                 // Top Header Bar
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("OBSERVATORY")
+                        Text("STUDIO")
                             .font(.system(size: 11, weight: .semibold))
                             .tracking(2.0)
                             .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
@@ -41,7 +41,7 @@ public struct ObservatoryView: View {
 
                     HStack(spacing: 10) {
                         Toggle(isOn: $showAdvancedControls) {
-                            Text("Parameters")
+                            Text("Controls")
                                 .font(.system(size: 11.5))
                         }
                         .toggleStyle(.button)
@@ -217,7 +217,8 @@ public struct ObservatoryView: View {
                         }
                         Slider(value: $conductor.quickDurationSeconds, in: 60...3600, step: 60)
                             .tint(DORFicTheme.mutedMoss)
-                            .disabled(isPlaying)
+                            .disabled(engine.playbackState != .stopped)
+                        .help("Duration can be changed when no session is active.")
                         SessionElapsedTextView(clock: conductor.clock)
                     }
                     .frame(maxWidth: .infinity)
