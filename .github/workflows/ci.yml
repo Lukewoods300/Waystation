@@ -13,22 +13,25 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Swift 5.9 / macOS 13
-    runs-on: macos-13
+    name: Swift 5.9.2 / macOS 13 deployment target
+    # GitHub retired its macos-13 and macos-14 hosted images. Use a supported
+    # host while compiling with the project's exact Swift 5.9.2 toolchain and
+    # a macOS 13.0 deployment target.
+    runs-on: macos-15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Select Xcode 15.2
-        uses: maxim-lobanov/setup-xcode@v1
+      - name: Install Swift 5.9.2
+        uses: swift-actions/setup-swift@v2
         with:
-          xcode-version: '15.2'
+          swift-version: "5.9.2"
 
-      - name: Verify Xcode and Swift toolchain
+      - name: Verify toolchain and deployment target
         run: |
-          xcodebuild -version | grep -F 'Xcode 15.2'
           swift --version
-          swift --version | grep -E "Swift version 5\\.(8|9)(\\.|$)"
+          swift --version | grep -F "Swift version 5.9.2"
+          grep -F 'macOS(.v13)' Package.swift
 
       - name: Run tests
         run: swift test
