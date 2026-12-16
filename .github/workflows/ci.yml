@@ -14,13 +14,20 @@ permissions:
 jobs:
   build-and-test:
     name: Swift 5.9.2 / macOS 13 deployment target
-    # GitHub retired its macos-13 and macos-14 hosted images. Use a supported
-    # host while compiling with the project's exact Swift 5.9.2 toolchain and
-    # a macOS 13.0 deployment target.
+    # macos-13 and macos-14 hosted images have been retired. Xcode 16.0 is
+    # the oldest Xcode available on macos-15; select its macOS 15.0 SDK rather
+    # than the default Xcode 16.4 / macOS 15.5 SDK, whose module maps require
+    # compiler features unavailable in Swift 5.9.2.
     runs-on: macos-15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Select the oldest available Xcode SDK
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_16.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version | grep -F "15.0"
 
       - name: Install Swift 5.9.2
         uses: swift-actions/setup-swift@v2
