@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import UniformTypeIdentifiers
 import WaystationAudioCore
 
@@ -10,6 +11,8 @@ public struct ObservatoryView: View {
 
     @State private var showAdvancedControls: Bool = false
     @State private var showTechnicalPanel: Bool = false
+    @State private var isWindowVisible: Bool = true
+    @State private var isApplicationVisible: Bool = true
 
     public init(conductor: SessionConductor, engine: AudioEngineService, store: PersistenceStore, isVisible: Bool = true) {
         self.conductor = conductor
@@ -258,6 +261,59 @@ public struct ObservatoryView: View {
             .padding(22)
         }
         .background(DORFicTheme.backgroundGradient)
+        .onAppear {
+            isApplicationVisible = !NSApp.isHidden
+            refreshWindowVisibility()
+            updateTelemetryVisibility()
+        }
+        .onDisappear {
+            engine.setTelemetryVisible(false)
+        }
+        .onChange(of: isVisible) { _ in
+            updateTelemetryVisibility()
+        }
+        .onChange(of: showTechnicalPanel) { _ in
+            updateTelemetryVisibility()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
+            updateWindowVisibility(from: note)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMiniaturizeNotification)) { note in
+            if note.object is NSWindow {
+                isWindowVisible = false
+                updateTelemetryVisibility()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didDeminiaturizeNotification)) { note in
+            updateWindowVisibility(from: note)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didHideNotification)) { _ in
+            isApplicationVisible = false
+            updateTelemetryVisibility()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didUnhideNotification)) { _ in
+            isApplicationVisible = true
+            refreshWindowVisibility()
+            updateTelemetryVisibility()
+        }
+    }
+
+    private func updateTelemetryVisibility() {
+        engine.setTelemetryVisible(
+            isVisible && showTechnicalPanel && isWindowVisible && isApplicationVisible
+        )
+    }
+
+    private func refreshWindowVisibility() {
+        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+            isWindowVisible = window.occlusionState.contains(.visible) && !window.isMiniaturized
+        }
+    }
+
+    private func updateWindowVisibility(from notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        isWindowVisible = window.occlusionState.contains(.visible) && !window.isMiniaturized
+        updateTelemetryVisibility()
     }
 
     private func readoutPill(_ label: String, _ value: String, accent: Bool = false) -> some View {

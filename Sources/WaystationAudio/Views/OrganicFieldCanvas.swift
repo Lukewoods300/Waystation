@@ -7,6 +7,7 @@ import WaystationAudioCore
 public struct OrganicFieldCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var isWindowVisible: Bool = true
+    @State private var isApplicationVisible: Bool = true
 
     public let stimulus: StimulusParameters
     public let rmsProvider: () -> Double
@@ -41,11 +42,11 @@ public struct OrganicFieldCanvas: View {
     }
 
     private var shouldAnimate: Bool {
-        !systemReduceMotion && !reduceMotionOverride && isPlaying && isVisible && isWindowVisible
+        !systemReduceMotion && !reduceMotionOverride && isPlaying && isVisible && isWindowVisible && isApplicationVisible
     }
 
     public var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !shouldAnimate)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !shouldAnimate)) { timeline in
             let time = shouldAnimate ? timeline.date.timeIntervalSinceReferenceDate : 0.0
             let rmsLevel = isPlaying ? rmsProvider() : 0.0
             Canvas { context, size in
@@ -138,12 +139,37 @@ public struct OrganicFieldCanvas: View {
                     )
                 }
             }
-            .drawingGroup()
+        }
+        .onAppear {
+            isApplicationVisible = !NSApp.isHidden
+            refreshWindowVisibility()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
-            if let win = note.object as? NSWindow {
-                isWindowVisible = win.occlusionState.contains(.visible) && !win.isMiniaturized
-            }
+            updateWindowVisibility(from: note)
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMiniaturizeNotification)) { note in
+            if note.object is NSWindow { isWindowVisible = false }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didDeminiaturizeNotification)) { note in
+            updateWindowVisibility(from: note)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didHideNotification)) { _ in
+            isApplicationVisible = false
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didUnhideNotification)) { _ in
+            isApplicationVisible = true
+            refreshWindowVisibility()
+        }
+    }
+
+    private func refreshWindowVisibility() {
+        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+            isWindowVisible = window.occlusionState.contains(.visible) && !window.isMiniaturized
+        }
+    }
+
+    private func updateWindowVisibility(from notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        isWindowVisible = window.occlusionState.contains(.visible) && !window.isMiniaturized
     }
 }

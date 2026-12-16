@@ -9,7 +9,7 @@ public enum PlaybackState: String, Equatable {
     case paused
 }
 
-/// Separate ObservableObject for live signal telemetry so 30 Hz meter/FFT updates
+/// Separate ObservableObject for live signal telemetry so 15 Hz meter/FFT updates
 /// only invalidate `TechnicalPanelView` when it is actually visible.
 public final class AudioTelemetryStore: ObservableObject {
     @Published public var peakLeft: Float = 0.0
@@ -103,7 +103,7 @@ public final class AudioEngineService: ObservableObject {
         Double(max(renderer.lastRMSLeft, renderer.lastRMSRight))
     }
 
-    /// Enables or disables 30 Hz FFT/waveform telemetry polling based on panel visibility.
+    /// Enables or disables FFT/waveform telemetry polling based on actual panel/window visibility.
     public func setTelemetryVisible(_ visible: Bool) {
         isTelemetryVisible = visible
         updateTelemetryTimerState()
@@ -356,7 +356,8 @@ public final class AudioEngineService: ObservableObject {
 
     private func startTelemetryTimer() {
         let timer = DispatchSource.makeTimerSource(queue: telemetryQueue)
-        timer.schedule(deadline: .now(), repeating: .milliseconds(33), leeway: .milliseconds(5))
+        // 15 Hz is sufficient for visual meters/scopes and halves FFT + SwiftUI publication work.
+        timer.schedule(deadline: .now(), repeating: .milliseconds(67), leeway: .milliseconds(10))
         timer.setEventHandler { [weak self] in
             self?.pollTelemetryOffMain()
         }

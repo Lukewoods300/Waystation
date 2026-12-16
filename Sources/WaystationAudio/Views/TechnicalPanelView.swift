@@ -103,8 +103,6 @@ public struct TechnicalPanelView: View {
         }
         .padding(14)
         .dorficSurface(cornerRadius: 12)
-        .onAppear { engine.setTelemetryVisible(true) }
-        .onDisappear { engine.setTelemetryVisible(false) }
     }
 
     private func drawWave(_ samples: [Float], color: Color, in size: CGSize, context: inout GraphicsContext) {
