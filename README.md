@@ -1,11 +1,24 @@
 # Waystation
 
-A Swift binaural audio generator for macOS. Generates binaural beat sessions from a JSON library definition, with architecture and limitation notes in the docs.
+**A binaural audio generator for macOS, driven by a JSON session library.**
+
+<!-- Screenshot: save as docs/screenshot.png, then uncomment the next line -->
+<!-- ![Waystation](docs/screenshot.png) -->
+
+Waystation generates binaural beat sessions from declarative JSON definitions — carrier frequencies, beat offsets, session structure — instead of hardcoding them. Architecture and limitation notes live in the docs; example definitions are ready to run.
+
+## Features
+
+- Declarative JSON session library — define sessions as data, not code
+- Swift audio engine with a dedicated test target
+- Documented architecture and known limitations
 
 ## Build and test
 
-    swift build
-    swift test
+```bash
+swift build
+swift test
+```
 
 ## Docs
 
