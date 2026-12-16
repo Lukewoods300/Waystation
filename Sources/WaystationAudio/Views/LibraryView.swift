@@ -266,7 +266,8 @@ public struct LibraryView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .help("Load only the first stage into Studio controls.")
+                .disabled(conductor.engine.playbackState != .stopped)
+                .help("Load only the first stage into Studio controls. End playback before editing.")
 
                 Spacer()
 
@@ -299,7 +300,7 @@ public struct LibraryView: View {
         conductor.liveAmbientLayers = first.ambientLayers
         conductor.liveAmbientGain = first.ambientGain
         conductor.quickDurationSeconds = min(3600, max(60, first.durationSeconds))
-        conductor.activeComposition = nil
+        conductor.prepareLiveEditing()
         conductor.syncLiveParameters()
         onOpenObservatory()
     }
