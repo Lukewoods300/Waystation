@@ -356,7 +356,8 @@ public final class AudioEngineService: ObservableObject {
 
     private func startTelemetryTimer() {
         let timer = DispatchSource.makeTimerSource(queue: telemetryQueue)
-        // 15 Hz is sufficient for visual meters/scopes and halves FFT + SwiftUI publication work.\n        timer.schedule(deadline: .now(), repeating: .milliseconds(67), leeway: .milliseconds(10))
+        // 15 Hz is sufficient for visual meters/scopes and halves FFT + SwiftUI publication work.
+        timer.schedule(deadline: .now(), repeating: .milliseconds(67), leeway: .milliseconds(10))
         timer.setEventHandler { [weak self] in
             self?.pollTelemetryOffMain()
         }
