@@ -107,6 +107,27 @@ public struct DORFicSurfaceModifier: ViewModifier {
                     .padding(.horizontal, cornerRadius * 1.5)
                     .padding(.top, 1)
             }
+            .overlay(alignment: .top) {
+                HStack {
+                    DORFicScrew()
+                    Spacer()
+                    DORFicScrew()
+                }
+                .padding(.horizontal, 7)
+                .padding(.top, 4)
+                .allowsHitTesting(false)
+            }
+    }
+}
+
+private struct DORFicScrew: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(DORFicTheme.panelEdge)
+            Circle().stroke(Color.white.opacity(0.9), lineWidth: 0.55)
+            Rectangle().fill(DORFicTheme.ash).frame(width: 3, height: 0.65).rotationEffect(.degrees(45))
+        }
+        .frame(width: 5, height: 5)
     }
 }
 
