@@ -47,16 +47,16 @@ public struct MainWorkspaceView: View {
 
     public var body: some View {
         HStack(spacing: 0) {
-            // Compact Dark DORFic Sidebar
+            // Saturated orange molded-plastic shell
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("WAYSTATION")
                         .font(.system(size: 12, weight: .semibold))
                         .tracking(2.4)
-                        .foregroundColor(DORFicTheme.paleGold)
-                    Text("Auditory Observatory")
+                        .foregroundColor(.white)
+                    Text("AUDITORY INSTRUMENT")
                         .font(.system(size: 10.5, design: .serif))
-                        .foregroundColor(DORFicTheme.ash)
+                        .foregroundColor(.white.opacity(0.82))
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 16)
@@ -72,16 +72,16 @@ public struct MainWorkspaceView: View {
                                 .font(.system(size: 12.5, weight: selectedTab == tab ? .medium : .regular))
                             Spacer()
                         }
-                        .foregroundColor(selectedTab == tab ? DORFicTheme.paleGold : DORFicTheme.lichen)
+                        .foregroundColor(.white.opacity(selectedTab == tab ? 1.0 : 0.82))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(selectedTab == tab ? DORFicTheme.deepMoss.opacity(0.85) : Color.clear)
+                                .fill(selectedTab == tab ? DORFicTheme.obsidian.opacity(0.92) : Color.white.opacity(0.08))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(selectedTab == tab ? DORFicTheme.paleGold.opacity(0.25) : Color.clear, lineWidth: 1)
+                                .strokeBorder(selectedTab == tab ? Color.white.opacity(0.38) : Color.white.opacity(0.10), lineWidth: 1)
                         )
                     }
                     .buttonStyle(.plain)
@@ -97,22 +97,22 @@ public struct MainWorkspaceView: View {
                             .frame(width: 6, height: 6)
                         Text(engine.playbackState == .playing ? "Active Signal" : "Standby")
                             .font(.system(size: 10.5, weight: .medium))
-                            .foregroundColor(DORFicTheme.parchment)
+                            .foregroundColor(DORFicTheme.wellText)
                     }
                     Text("\(Int(engine.currentSampleRate)) Hz • \(engine.currentDeviceName)")
-                        .font(.system(size: 9.5, design: .monospaced))
-                        .foregroundColor(DORFicTheme.ash)
+                        .font(DORFicTheme.label(9.5))
+                        .foregroundColor(DORFicTheme.wellText.opacity(0.72))
                         .lineLimit(1)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(DORFicTheme.midnightForest.opacity(0.6))
+                .background(DORFicTheme.obsidian)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .padding(.bottom, 12)
             }
             .padding(.horizontal, 10)
             .frame(width: 185)
-            .background(DORFicTheme.obsidian)
+            .background(DORFicTheme.shellGradient)
 
             Divider().background(DORFicTheme.mutedMoss.opacity(0.25))
 
@@ -137,6 +137,6 @@ public struct MainWorkspaceView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 }
