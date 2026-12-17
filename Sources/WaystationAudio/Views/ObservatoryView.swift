@@ -69,6 +69,7 @@ public struct ObservatoryView: View {
                 .padding(12)
                 .background(DORFicTheme.shellGradient)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .foregroundColor(.white)
 
                 // Central Living Field & Readout
                 ZStack {
@@ -108,6 +109,13 @@ public struct ObservatoryView: View {
                             hudMark("SIGNAL GEOMETRY")
                             Spacer()
                             hudMark("VENTURA / 13.x")
+                            HStack(spacing: 3) {
+                                ForEach(0..<6, id: \.self) { _ in
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.58))
+                                        .frame(width: 7, height: 2)
+                                }
+                            }
                         }
                     }
                     .padding(12)
@@ -356,9 +364,9 @@ public struct ObservatoryView: View {
             Text(label)
                 .font(.system(size: 9, weight: .semibold))
                 .tracking(1.3)
-                .foregroundColor(DORFicTheme.ash)
+                .foregroundColor(DORFicTheme.wellText.opacity(0.58))
             Text(value)
-                .font(.system(size: 13.5, weight: .medium, design: .monospaced))
+                .font(DORFicTheme.readout(13.5))
                 .foregroundColor(accent ? DORFicTheme.orangeHighlight : DORFicTheme.wellText)
         }
         .padding(.horizontal, 10)
