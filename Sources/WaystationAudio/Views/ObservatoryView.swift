@@ -37,7 +37,7 @@ public struct ObservatoryView: View {
                             .foregroundColor(DORFicTheme.shellOrange)
                         Text(conductor.currentStageName)
                             .font(DORFicTheme.display(21))
-                            .foregroundColor(DORFicTheme.parchment)
+                            .foregroundColor(.white)
                     }
 
                     Spacer()
@@ -66,7 +66,9 @@ public struct ObservatoryView: View {
                         .help("Immediate click-free fade to silence (⌘.)")
                     }
                 }
-                .padding(.horizontal, 4)
+                .padding(12)
+                .background(DORFicTheme.shellGradient)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                 // Central Living Field & Readout
                 ZStack {
@@ -87,6 +89,12 @@ public struct ObservatoryView: View {
                         reduceMotionOverride: store.settings.reduceMotionOverride
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay {
+                        DORFicRegistrationFrame()
+                            .stroke(Color.white.opacity(0.46), lineWidth: 0.75)
+                            .padding(9)
+                            .allowsHitTesting(false)
+                    }
 
                     // Static white registration frame; no timer, animation, or Canvas redraw.
                     VStack {
@@ -110,7 +118,7 @@ public struct ObservatoryView: View {
                         Text(engine.playbackState.rawValue.uppercased())
                             .font(.system(size: 9.5, weight: .semibold))
                             .tracking(2.2)
-                            .foregroundColor(isPlaying ? DORFicTheme.orangeHighlight : DORFicTheme.wellText.opacity(0.62))
+                            .foregroundColor(isPlaying ? DORFicTheme.orangeHighlight : (isPaused ? DORFicTheme.signalOrange : DORFicTheme.wellText.opacity(0.62)))
 
                         SessionTimerReadoutView(clock: conductor.clock)
 
@@ -591,6 +599,34 @@ public struct ObservatoryView: View {
                 }
             }
         }
+    }
+}
+
+private struct DORFicRegistrationFrame: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let arm: CGFloat = 13
+        let inset: CGFloat = 1
+        let corners: [(CGPoint, CGFloat, CGFloat)] = [
+            (CGPoint(x: rect.minX + inset, y: rect.minY + inset), 1, 1),
+            (CGPoint(x: rect.maxX - inset, y: rect.minY + inset), -1, 1),
+            (CGPoint(x: rect.minX + inset, y: rect.maxY - inset), 1, -1),
+            (CGPoint(x: rect.maxX - inset, y: rect.maxY - inset), -1, -1)
+        ]
+        for (point, xDirection, yDirection) in corners {
+            path.move(to: point)
+            path.addLine(to: CGPoint(x: point.x + CGFloat(xDirection) * arm, y: point.y))
+            path.move(to: point)
+            path.addLine(to: CGPoint(x: point.x, y: point.y + CGFloat(yDirection) * arm))
+        }
+        for tick in stride(from: CGFloat(0), through: rect.width, by: 32) {
+            let x = rect.minX + tick
+            path.move(to: CGPoint(x: x, y: rect.minY))
+            path.addLine(to: CGPoint(x: x, y: rect.minY + 3))
+            path.move(to: CGPoint(x: x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: x, y: rect.maxY - 3))
+        }
+        return path
     }
 }
 
