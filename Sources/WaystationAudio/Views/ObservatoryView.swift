@@ -31,12 +31,12 @@ public struct ObservatoryView: View {
                 // Top Header Bar
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("STUDIO")
-                            .font(.system(size: 11, weight: .semibold))
+                        Text("STUDIO / CONTROL DECK")
+                            .font(DORFicTheme.label(11))
                             .tracking(2.0)
-                            .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                            .foregroundColor(DORFicTheme.shellOrange)
                         Text(conductor.currentStageName)
-                            .font(.system(size: 20, weight: .light, design: .serif))
+                            .font(DORFicTheme.display(21))
                             .foregroundColor(DORFicTheme.parchment)
                     }
 
@@ -71,10 +71,10 @@ public struct ObservatoryView: View {
                 // Central Living Field & Readout
                 ZStack {
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(DORFicTheme.obsidian.opacity(0.85))
+                        .fill(LinearGradient(colors: [DORFicTheme.obsidian, Color(red: 0.13, green: 0.14, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .overlay(
                             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(DORFicTheme.mutedMoss.opacity(isPlaying ? 0.35 : 0.2), lineWidth: 1)
+                                .strokeBorder(DORFicTheme.shellOrange.opacity(isPlaying ? 0.72 : 0.42), lineWidth: 1.25)
                         )
 
                     OrganicFieldCanvas(
@@ -88,12 +88,12 @@ public struct ObservatoryView: View {
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
 
-                    // Central Readout Overlay
+                    // Static white registration frame; no timer, animation, or Canvas redraw.\n                    VStack {\n                        HStack {\n                            hudMark("FIELD / 01")\n                            Spacer()\n                            hudMark("WS—AUDIO")\n                        }\n                        Spacer()\n                        HStack {\n                            hudMark("SIGNAL GEOMETRY")\n                            Spacer()\n                            hudMark("VENTURA / 13.x")\n                        }\n                    }\n                    .padding(12)\n                    .allowsHitTesting(false)\n\n                    // Central Readout Overlay
                     VStack(spacing: 10) {
                         Text(engine.playbackState.rawValue.uppercased())
                             .font(.system(size: 9.5, weight: .semibold))
                             .tracking(2.2)
-                            .foregroundColor(isPlaying ? DORFicTheme.paleGold : DORFicTheme.ash)
+                            .foregroundColor(isPlaying ? DORFicTheme.orangeHighlight : DORFicTheme.wellText.opacity(0.62))
 
                         SessionTimerReadoutView(clock: conductor.clock)
 
@@ -184,7 +184,7 @@ public struct ObservatoryView: View {
                             Text("OUTPUT GAIN")
                                 .font(.system(size: 10, weight: .semibold))
                                 .tracking(1.3)
-                                .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                                .foregroundColor(DORFicTheme.shellOrange)
                             Spacer()
                             Text(String(format: "%.0f%%", conductor.outputGain * 100))
                                 .font(.system(size: 11.5, design: .monospaced))
@@ -316,6 +316,16 @@ public struct ObservatoryView: View {
         updateTelemetryVisibility()
     }
 
+    private func hudMark(_ value: String) -> some View {
+        Text(value)
+            .font(DORFicTheme.label(8))
+            .tracking(1.1)
+            .foregroundColor(.white.opacity(0.76))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .overlay(Rectangle().stroke(Color.white.opacity(0.42), lineWidth: 0.6))
+    }
+
     private func readoutPill(_ label: String, _ value: String, accent: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(label)
@@ -324,11 +334,11 @@ public struct ObservatoryView: View {
                 .foregroundColor(DORFicTheme.ash)
             Text(value)
                 .font(.system(size: 13.5, weight: .medium, design: .monospaced))
-                .foregroundColor(accent ? DORFicTheme.paleGold : DORFicTheme.parchment)
+                .foregroundColor(accent ? DORFicTheme.orangeHighlight : DORFicTheme.wellText)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(DORFicTheme.midnightForest.opacity(0.65))
+        .background(DORFicTheme.obsidian.opacity(0.96))
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
@@ -572,8 +582,8 @@ private struct SessionTimerReadoutView: View {
 
     var body: some View {
         Text(DORFicTheme.formatDuration(clock.remainingSeconds))
-            .font(.system(size: 38, weight: .ultraLight, design: .monospaced))
-            .foregroundColor(DORFicTheme.parchment)
+            .font(DORFicTheme.readout(38))
+            .foregroundColor(DORFicTheme.wellText)
     }
 }
 
