@@ -213,12 +213,21 @@ public struct LibraryView: View {
     private func presetCard(_ preset: PresetItem) -> some View {
         let firstStage = preset.composition.stages.first
         let isFavorite = favoriteIDs.contains(preset.id.uuidString)
+        let isSelected = conductor.activeComposition?.name == preset.composition.name && conductor.engine.playbackState != .stopped
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(preset.category.displayName.uppercased())
                     .font(.system(size: 9.5, weight: .semibold))
                     .tracking(1.3)
-                    .foregroundColor(DORFicTheme.warmAmber)
+                    .foregroundColor(DORFicTheme.shellOrange)
+                if isSelected {
+                    Text("ACTIVE")
+                        .font(DORFicTheme.label(8))
+                        .foregroundColor(DORFicTheme.shellOrange)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .overlay(Capsule().stroke(DORFicTheme.shellOrange.opacity(0.55), lineWidth: 0.8))
+                }
                 Spacer()
                 Text(DORFicTheme.formatDuration(preset.composition.totalDurationSeconds))
                     .font(.system(size: 10.5, design: .monospaced))
@@ -283,7 +292,7 @@ public struct LibraryView: View {
         }
         .padding(14)
         .frame(minHeight: 175)
-        .dorficSurface(cornerRadius: 12)
+        .dorficSurface(cornerRadius: 12, highlight: isSelected)
     }
 
     private func startListening(to preset: PresetItem) {
