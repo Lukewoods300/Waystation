@@ -34,7 +34,7 @@ public struct ObservatoryView: View {
                         Text("STUDIO / CONTROL DECK")
                             .font(DORFicTheme.label(11))
                             .tracking(2.0)
-                            .foregroundColor(DORFicTheme.shellOrange)
+                            .foregroundColor(.white)
                         Text(conductor.currentStageName)
                             .font(DORFicTheme.display(21))
                             .foregroundColor(.white)
