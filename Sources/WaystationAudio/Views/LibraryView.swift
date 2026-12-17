@@ -78,7 +78,9 @@ public struct LibraryView: View {
                     }
                 }
                 .padding(11)
-                .background(DORFicTheme.hardwareWhite)\n                .clipShape(RoundedRectangle(cornerRadius: 9))\n                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(searchText.isEmpty ? DORFicTheme.panelEdge : DORFicTheme.shellOrange, lineWidth: searchText.isEmpty ? 1 : 1.8))
+                .background(DORFicTheme.hardwareWhite)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(searchText.isEmpty ? DORFicTheme.panelEdge : DORFicTheme.shellOrange, lineWidth: searchText.isEmpty ? 1 : 1.8))
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -149,7 +151,9 @@ public struct LibraryView: View {
                 Text("LISTEN")
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(2.0)
-                    .foregroundColor(DORFicTheme.shellOrange)\n                Text("Choose a sound. Settle in.")\n                    .font(DORFicTheme.display(22))
+                    .foregroundColor(DORFicTheme.shellOrange)
+                Text("Choose a sound. Settle in.")
+                    .font(DORFicTheme.display(22))
                     .foregroundColor(DORFicTheme.parchment)
                 Text("Curated signals and longer-form compositions.")
                     .font(.system(size: 11.5))
