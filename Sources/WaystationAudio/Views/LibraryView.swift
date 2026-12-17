@@ -78,9 +78,9 @@ public struct LibraryView: View {
                     }
                 }
                 .padding(11)
-                .background(DORFicTheme.midnightForest.opacity(0.75))
+                .background(DORFicTheme.hardwareWhite)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(DORFicTheme.mutedMoss.opacity(0.25)))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(searchText.isEmpty ? DORFicTheme.panelEdge : DORFicTheme.shellOrange, lineWidth: searchText.isEmpty ? 1 : 1.8))
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -122,7 +122,7 @@ public struct LibraryView: View {
                     if filteredPresets.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(searchText.isEmpty ? "Nothing in this collection yet" : "No matching presets")
-                                .font(.system(size: 15, weight: .medium, design: .serif))
+                                .font(DORFicTheme.display(15))
                                 .foregroundColor(DORFicTheme.parchment)
                             Text(searchText.isEmpty ? "Try another category or import a composition." : "Try a different search term or clear the category filter.")
                                 .font(.system(size: 11.5))
@@ -151,9 +151,9 @@ public struct LibraryView: View {
                 Text("LISTEN")
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(2.0)
-                    .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
-                Text("Choose a sound, settle in.")
-                    .font(.system(size: 20, weight: .light, design: .serif))
+                    .foregroundColor(DORFicTheme.shellOrange)
+                Text("Choose a sound. Settle in.")
+                    .font(DORFicTheme.display(22))
                     .foregroundColor(DORFicTheme.parchment)
                 Text("Curated signals and longer-form compositions.")
                     .font(.system(size: 11.5))
@@ -184,11 +184,11 @@ public struct LibraryView: View {
     private func recentPresetRow(_ preset: PresetItem) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "waveform")
-                .foregroundColor(DORFicTheme.sageMist)
+                .foregroundColor(DORFicTheme.shellOrange)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(preset.name)
-                    .font(.system(size: 12.5, weight: .medium, design: .serif))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundColor(DORFicTheme.parchment)
                     .lineLimit(1)
                 Text("\(preset.category.displayName) · \(DORFicTheme.formatDuration(preset.composition.totalDurationSeconds))")
@@ -213,12 +213,21 @@ public struct LibraryView: View {
     private func presetCard(_ preset: PresetItem) -> some View {
         let firstStage = preset.composition.stages.first
         let isFavorite = favoriteIDs.contains(preset.id.uuidString)
+        let isSelected = conductor.activeComposition?.name == preset.composition.name && conductor.engine.playbackState != .stopped
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(preset.category.displayName.uppercased())
                     .font(.system(size: 9.5, weight: .semibold))
                     .tracking(1.3)
-                    .foregroundColor(DORFicTheme.warmAmber)
+                    .foregroundColor(DORFicTheme.shellOrange)
+                if isSelected {
+                    Text("ACTIVE")
+                        .font(DORFicTheme.label(8))
+                        .foregroundColor(DORFicTheme.shellOrange)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .overlay(Capsule().stroke(DORFicTheme.shellOrange.opacity(0.55), lineWidth: 0.8))
+                }
                 Spacer()
                 Text(DORFicTheme.formatDuration(preset.composition.totalDurationSeconds))
                     .font(.system(size: 10.5, design: .monospaced))
@@ -283,7 +292,7 @@ public struct LibraryView: View {
         }
         .padding(14)
         .frame(minHeight: 175)
-        .dorficSurface(cornerRadius: 12)
+        .dorficSurface(cornerRadius: 12, highlight: isSelected)
     }
 
     private func startListening(to preset: PresetItem) {

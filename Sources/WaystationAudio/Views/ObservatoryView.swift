@@ -31,13 +31,13 @@ public struct ObservatoryView: View {
                 // Top Header Bar
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("STUDIO")
-                            .font(.system(size: 11, weight: .semibold))
+                        Text("STUDIO / CONTROL DECK")
+                            .font(DORFicTheme.label(11))
                             .tracking(2.0)
-                            .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                            .foregroundColor(.white)
                         Text(conductor.currentStageName)
-                            .font(.system(size: 20, weight: .light, design: .serif))
-                            .foregroundColor(DORFicTheme.parchment)
+                            .font(DORFicTheme.display(21))
+                            .foregroundColor(.white)
                     }
 
                     Spacer()
@@ -66,15 +66,18 @@ public struct ObservatoryView: View {
                         .help("Immediate click-free fade to silence (⌘.)")
                     }
                 }
-                .padding(.horizontal, 4)
+                .padding(12)
+                .background(DORFicTheme.shellGradient)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .foregroundColor(.white)
 
                 // Central Living Field & Readout
                 ZStack {
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(DORFicTheme.obsidian.opacity(0.85))
+                        .fill(LinearGradient(colors: [DORFicTheme.obsidian, Color(red: 0.13, green: 0.14, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .overlay(
                             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(DORFicTheme.mutedMoss.opacity(isPlaying ? 0.35 : 0.2), lineWidth: 1)
+                                .strokeBorder(DORFicTheme.shellOrange.opacity(isPlaying ? 0.72 : 0.42), lineWidth: 1.25)
                         )
 
                     OrganicFieldCanvas(
@@ -87,13 +90,43 @@ public struct ObservatoryView: View {
                         reduceMotionOverride: store.settings.reduceMotionOverride
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay {
+                        DORFicRegistrationFrame()
+                            .stroke(Color.white.opacity(0.46), lineWidth: 0.75)
+                            .padding(9)
+                            .allowsHitTesting(false)
+                    }
+
+                    // Static white registration frame; no timer, animation, or Canvas redraw.
+                    VStack {
+                        HStack {
+                            hudMark("FIELD / 01")
+                            Spacer()
+                            hudMark("WS—AUDIO")
+                        }
+                        Spacer()
+                        HStack {
+                            hudMark("SIGNAL GEOMETRY")
+                            Spacer()
+                            hudMark("VENTURA / 13.x")
+                            HStack(spacing: 3) {
+                                ForEach(0..<6, id: \.self) { _ in
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.58))
+                                        .frame(width: 7, height: 2)
+                                }
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .allowsHitTesting(false)
 
                     // Central Readout Overlay
                     VStack(spacing: 10) {
                         Text(engine.playbackState.rawValue.uppercased())
                             .font(.system(size: 9.5, weight: .semibold))
                             .tracking(2.2)
-                            .foregroundColor(isPlaying ? DORFicTheme.paleGold : DORFicTheme.ash)
+                            .foregroundColor(isPlaying ? DORFicTheme.orangeHighlight : (isPaused ? DORFicTheme.signalOrange : DORFicTheme.wellText.opacity(0.62)))
 
                         SessionTimerReadoutView(clock: conductor.clock)
 
@@ -184,7 +217,7 @@ public struct ObservatoryView: View {
                             Text("OUTPUT GAIN")
                                 .font(.system(size: 10, weight: .semibold))
                                 .tracking(1.3)
-                                .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                                .foregroundColor(DORFicTheme.shellOrange)
                             Spacer()
                             Text(String(format: "%.0f%%", conductor.outputGain * 100))
                                 .font(.system(size: 11.5, design: .monospaced))
@@ -316,19 +349,29 @@ public struct ObservatoryView: View {
         updateTelemetryVisibility()
     }
 
+    private func hudMark(_ value: String) -> some View {
+        Text(value)
+            .font(DORFicTheme.label(8))
+            .tracking(1.1)
+            .foregroundColor(.white.opacity(0.76))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .overlay(Rectangle().stroke(Color.white.opacity(0.42), lineWidth: 0.6))
+    }
+
     private func readoutPill(_ label: String, _ value: String, accent: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(label)
                 .font(.system(size: 9, weight: .semibold))
                 .tracking(1.3)
-                .foregroundColor(DORFicTheme.ash)
+                .foregroundColor(DORFicTheme.wellText.opacity(0.58))
             Text(value)
-                .font(.system(size: 13.5, weight: .medium, design: .monospaced))
-                .foregroundColor(accent ? DORFicTheme.paleGold : DORFicTheme.parchment)
+                .font(DORFicTheme.readout(13.5))
+                .foregroundColor(accent ? DORFicTheme.orangeHighlight : DORFicTheme.wellText)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(DORFicTheme.midnightForest.opacity(0.65))
+        .background(DORFicTheme.obsidian.opacity(0.96))
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
@@ -567,13 +610,41 @@ public struct ObservatoryView: View {
     }
 }
 
+private struct DORFicRegistrationFrame: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let arm: CGFloat = 13
+        let inset: CGFloat = 1
+        let corners: [(CGPoint, CGFloat, CGFloat)] = [
+            (CGPoint(x: rect.minX + inset, y: rect.minY + inset), 1, 1),
+            (CGPoint(x: rect.maxX - inset, y: rect.minY + inset), -1, 1),
+            (CGPoint(x: rect.minX + inset, y: rect.maxY - inset), 1, -1),
+            (CGPoint(x: rect.maxX - inset, y: rect.maxY - inset), -1, -1)
+        ]
+        for (point, xDirection, yDirection) in corners {
+            path.move(to: point)
+            path.addLine(to: CGPoint(x: point.x + CGFloat(xDirection) * arm, y: point.y))
+            path.move(to: point)
+            path.addLine(to: CGPoint(x: point.x, y: point.y + CGFloat(yDirection) * arm))
+        }
+        for tick in stride(from: CGFloat(0), through: rect.width, by: 32) {
+            let x = rect.minX + tick
+            path.move(to: CGPoint(x: x, y: rect.minY))
+            path.addLine(to: CGPoint(x: x, y: rect.minY + 3))
+            path.move(to: CGPoint(x: x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: x, y: rect.maxY - 3))
+        }
+        return path
+    }
+}
+
 private struct SessionTimerReadoutView: View {
     @ObservedObject var clock: PlaybackClockStore
 
     var body: some View {
         Text(DORFicTheme.formatDuration(clock.remainingSeconds))
-            .font(.system(size: 38, weight: .ultraLight, design: .monospaced))
-            .foregroundColor(DORFicTheme.parchment)
+            .font(DORFicTheme.readout(38))
+            .foregroundColor(DORFicTheme.wellText)
     }
 }
 

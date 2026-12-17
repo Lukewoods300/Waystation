@@ -1,29 +1,59 @@
 import SwiftUI
 
-/// Dark DORFic visual system: obsidian, midnight forest, muted moss, and vivid DORFic orange.
+/// Shared DORFic industrial design system. Orange is the primary field;
+/// warm white is the working surface; charcoal is reserved for instrument wells.
 public enum DORFicTheme {
     // MARK: - Core Palette
-    public static let obsidian = Color(red: 0.035, green: 0.043, blue: 0.039)       // #090B0A
-    public static let midnightForest = Color(red: 0.055, green: 0.075, blue: 0.067) // #0E1311
-    public static let darkEarth = Color(red: 0.078, green: 0.102, blue: 0.086)      // #141A16
-    public static let deepMoss = Color(red: 0.106, green: 0.141, blue: 0.118)       // #1B241E
-    public static let mutedMoss = Color(red: 0.290, green: 0.365, blue: 0.306)      // #4A5D4E
-    public static let sageMist = Color(red: 0.451, green: 0.529, blue: 0.467)       // #738777
+    public static let shellOrange = Color(red: 1.000, green: 0.302, blue: 0.000) // #FF4D00
+    public static let signalOrange = Color(red: 1.000, green: 0.416, blue: 0.000) // #FF6A00
+    public static let orangeHighlight = Color(red: 1.000, green: 0.565, blue: 0.290)
+    public static let orangeShadow = Color(red: 0.690, green: 0.180, blue: 0.015)
 
-    public static let agedBronze = Color(red: 0.620, green: 0.220, blue: 0.043)     // #9E380B (deep DORFic rust)
-    public static let warmAmber = Color(red: 0.851, green: 0.306, blue: 0.059)      // #D94E0F (burnt DORFic orange)
-    public static let paleGold = Color(red: 1.000, green: 0.420, blue: 0.102)       // #FF6B1A (bright DORFic orange)
+    // Legacy semantic names retained so every existing view shares this palette.
+    public static let obsidian = Color(red: 0.075, green: 0.078, blue: 0.082) // instrument well
+    public static let midnightForest = Color(red: 0.985, green: 0.978, blue: 0.956)
+    public static let darkEarth = Color(red: 0.940, green: 0.925, blue: 0.890)
+    public static let deepMoss = shellOrange
+    public static let mutedMoss = Color(red: 0.790, green: 0.275, blue: 0.055)
+    public static let sageMist = Color(red: 1.000, green: 0.720, blue: 0.535)
 
-    public static let parchment = Color(red: 0.902, green: 0.886, blue: 0.847)      // #E6E2D8
-    public static let lichen = Color(red: 0.639, green: 0.659, blue: 0.620)         // #A3A89E
-    public static let ash = Color(red: 0.427, green: 0.455, blue: 0.420)            // #6D746B
+    public static let agedBronze = shellOrange
+    public static let warmAmber = signalOrange
+    public static let paleGold = Color(red: 1.000, green: 0.302, blue: 0.000)
 
-    public static let cinnabar = Color(red: 0.788, green: 0.357, blue: 0.259)       // #C95B42
+    public static let parchment = Color(red: 0.105, green: 0.102, blue: 0.096)
+    public static let lichen = Color(red: 0.315, green: 0.300, blue: 0.278)
+    public static let ash = Color(red: 0.470, green: 0.445, blue: 0.410)
+    public static let cinnabar = Color(red: 0.720, green: 0.115, blue: 0.075)
+    public static let hardwareWhite = Color(red: 1.000, green: 0.993, blue: 0.975)
+    public static let panelEdge = Color(red: 0.820, green: 0.790, blue: 0.745)
+    public static let wellText = Color(red: 0.965, green: 0.950, blue: 0.915)
 
-    // MARK: - Gradients
+    // MARK: - Type Scale
+    public static func display(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .heavy, design: .rounded)
+    }
+
+    public static func label(_ size: CGFloat = 10) -> Font {
+        .system(size: size, weight: .bold, design: .monospaced)
+    }
+
+    public static func readout(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .medium, design: .monospaced)
+    }
+
+    // MARK: - Fields
     public static var backgroundGradient: LinearGradient {
         LinearGradient(
-            colors: [obsidian, midnightForest, darkEarth.opacity(0.95)],
+            colors: [hardwareWhite, midnightForest, darkEarth],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    public static var shellGradient: LinearGradient {
+        LinearGradient(
+            colors: [orangeHighlight, shellOrange, orangeShadow],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -35,20 +65,18 @@ public enum DORFicTheme {
         let h = total / 3600
         let m = (total % 3600) / 60
         let s = total % 60
-        if h > 0 {
-            return String(format: "%d:%02d:%02d", h, m, s)
-        }
+        if h > 0 { return String(format: "%d:%02d:%02d", h, m, s) }
         return String(format: "%02d:%02d", m, s)
     }
 
     public static func formatHz(_ hz: Double) -> String {
-        if hz >= 100 {
-            return String(format: "%.1f Hz", hz)
-        }
+        if hz >= 100 { return String(format: "%.1f Hz", hz) }
         return String(format: "%.2f Hz", hz)
     }
 }
 
+/// Molded hardware panel: restrained bevel, inset edge and static screw heads.
+/// All decoration is vector-based and has no periodic rendering work.
 public struct DORFicSurfaceModifier: ViewModifier {
     var cornerRadius: CGFloat = 14
     var highlight: Bool = false
@@ -57,17 +85,49 @@ public struct DORFicSurfaceModifier: ViewModifier {
         content
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(DORFicTheme.midnightForest.opacity(0.88))
+                    .fill(
+                        LinearGradient(
+                            colors: [DORFicTheme.hardwareWhite, DORFicTheme.midnightForest],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
-                        highlight
-                            ? DORFicTheme.paleGold.opacity(0.32)
-                            : DORFicTheme.mutedMoss.opacity(0.24),
-                        lineWidth: 1
+                        highlight ? DORFicTheme.shellOrange.opacity(0.75) : DORFicTheme.panelEdge,
+                        lineWidth: highlight ? 1.5 : 1
                     )
             )
+            .overlay(alignment: .top) {
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(Color.white.opacity(0.88))
+                    .frame(height: 1)
+                    .padding(.horizontal, cornerRadius * 1.5)
+                    .padding(.top, 1)
+            }
+            .overlay(alignment: .top) {
+                HStack {
+                    DORFicScrew()
+                    Spacer()
+                    DORFicScrew()
+                }
+                .padding(.horizontal, 7)
+                .padding(.top, 4)
+                .allowsHitTesting(false)
+            }
+    }
+}
+
+private struct DORFicScrew: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(DORFicTheme.panelEdge)
+            Circle().stroke(Color.white.opacity(0.9), lineWidth: 0.55)
+            Rectangle().fill(DORFicTheme.ash).frame(width: 3, height: 0.65).rotationEffect(.degrees(45))
+        }
+        .frame(width: 5, height: 5)
     }
 }
 
@@ -87,11 +147,11 @@ public struct DORFicSectionLabel: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(title.uppercased())
-                .font(.system(size: 10.5, weight: .semibold, design: .default))
-                .tracking(1.6)
-                .foregroundColor(DORFicTheme.paleGold.opacity(0.85))
+                .font(DORFicTheme.label(10.5))
+                .tracking(1.5)
+                .foregroundColor(DORFicTheme.shellOrange)
             if let subtitle = subtitle {
                 Text(subtitle)
                     .font(.system(size: 11.5))
