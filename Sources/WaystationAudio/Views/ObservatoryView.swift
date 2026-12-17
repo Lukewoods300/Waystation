@@ -88,7 +88,24 @@ public struct ObservatoryView: View {
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
 
-                    // Static white registration frame; no timer, animation, or Canvas redraw.\n                    VStack {\n                        HStack {\n                            hudMark("FIELD / 01")\n                            Spacer()\n                            hudMark("WS—AUDIO")\n                        }\n                        Spacer()\n                        HStack {\n                            hudMark("SIGNAL GEOMETRY")\n                            Spacer()\n                            hudMark("VENTURA / 13.x")\n                        }\n                    }\n                    .padding(12)\n                    .allowsHitTesting(false)\n\n                    // Central Readout Overlay
+                    // Static white registration frame; no timer, animation, or Canvas redraw.
+                    VStack {
+                        HStack {
+                            hudMark("FIELD / 01")
+                            Spacer()
+                            hudMark("WS—AUDIO")
+                        }
+                        Spacer()
+                        HStack {
+                            hudMark("SIGNAL GEOMETRY")
+                            Spacer()
+                            hudMark("VENTURA / 13.x")
+                        }
+                    }
+                    .padding(12)
+                    .allowsHitTesting(false)
+
+                    // Central Readout Overlay
                     VStack(spacing: 10) {
                         Text(engine.playbackState.rawValue.uppercased())
                             .font(.system(size: 9.5, weight: .semibold))
