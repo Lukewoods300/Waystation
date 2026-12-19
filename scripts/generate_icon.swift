@@ -36,22 +36,22 @@ let clipPath = CGPath(roundedRect: iconRect, cornerWidth: cornerRadius, cornerHe
 cg.addPath(clipPath)
 cg.clip()
 
-// 1. Obsidian / Midnight Forest background radial gradient
+// 1. Saturated DORFic orange field with subtle molded-plastic tonal depth.
 let colorSpace = CGColorSpaceCreateDeviceRGB()
 let bgColors = [
-    CGColor(red: 0.085, green: 0.125, blue: 0.105, alpha: 1.0),
-    CGColor(red: 0.045, green: 0.060, blue: 0.053, alpha: 1.0),
-    CGColor(red: 0.025, green: 0.030, blue: 0.028, alpha: 1.0)
+    CGColor(red: 1.000, green: 0.416, blue: 0.000, alpha: 1.0),
+    CGColor(red: 1.000, green: 0.302, blue: 0.000, alpha: 1.0),
+    CGColor(red: 0.820, green: 0.220, blue: 0.000, alpha: 1.0)
 ] as CFArray
 let bgGrad = CGGradient(colorsSpace: colorSpace, colors: bgColors, locations: [0.0, 0.55, 1.0])!
 let center = CGPoint(x: CGFloat(size) * 0.5, y: CGFloat(size) * 0.5)
 cg.drawRadialGradient(bgGrad, startCenter: center, startRadius: 20, endCenter: center, endRadius: 520, options: [.drawsAfterEndLocation])
 
-// 2. Subtle DORFic orange atmospheric glow in center
+// 2. Restrained white atmospheric highlight, retaining the original glow geometry.
 let glowColors = [
-    CGColor(red: 0.851, green: 0.306, blue: 0.059, alpha: 0.26),
-    CGColor(red: 0.290, green: 0.365, blue: 0.306, alpha: 0.10),
-    CGColor(red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0)
+    CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.16),
+    CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.055),
+    CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.0)
 ] as CFArray
 let glowGrad = CGGradient(colorsSpace: colorSpace, colors: glowColors, locations: [0.0, 0.45, 1.0])!
 cg.drawRadialGradient(glowGrad, startCenter: center, startRadius: 10, endCenter: center, endRadius: 340, options: [])
@@ -73,13 +73,13 @@ for (idx, baseR) in ringRadii.enumerated() {
     path.closeSubpath()
     cg.addPath(path)
     if idx == 0 {
-        cg.setStrokeColor(CGColor(red: 1.000, green: 0.420, blue: 0.102, alpha: 0.92))
+        cg.setStrokeColor(CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.98))
         cg.setLineWidth(5.5)
     } else if idx == 1 {
-        cg.setStrokeColor(CGColor(red: 0.851, green: 0.306, blue: 0.059, alpha: 0.60))
+        cg.setStrokeColor(CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.76))
         cg.setLineWidth(3.5)
     } else {
-        cg.setStrokeColor(CGColor(red: 0.451, green: 0.529, blue: 0.467, alpha: 0.42 - CGFloat(idx) * 0.08))
+        cg.setStrokeColor(CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.54 - CGFloat(idx) * 0.08))
         cg.setLineWidth(2.5)
     }
     cg.strokePath()
@@ -92,19 +92,19 @@ for i in 0..<4 {
     let p2 = CGPoint(x: center.x + cos(angle) * 375, y: center.y + sin(angle) * 375)
     cg.move(to: p1)
     cg.addLine(to: p2)
-    cg.setStrokeColor(CGColor(red: 1.000, green: 0.420, blue: 0.102, alpha: 0.55))
+    cg.setStrokeColor(CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.72))
     cg.setLineWidth(3.0)
     cg.strokePath()
 }
 
 // 5. Central luminous DORFic orange core
 let coreRect = CGRect(x: center.x - 18, y: center.y - 18, width: 36, height: 36)
-cg.setFillColor(CGColor(red: 1.000, green: 0.420, blue: 0.102, alpha: 0.96))
+cg.setFillColor(CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1.0))
 cg.fillEllipse(in: coreRect)
 
 // 6. Subtle outer hairline border
 cg.addPath(clipPath)
-cg.setStrokeColor(CGColor(red: 0.451, green: 0.529, blue: 0.467, alpha: 0.35))
+cg.setStrokeColor(CGColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 0.72))
 cg.setLineWidth(4.0)
 cg.strokePath()
 
