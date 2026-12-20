@@ -14,7 +14,6 @@ public struct OrganicFieldCanvas: View {
     public let activeLayerCount: Int
     public let progress: Double
     public let isPlaying: Bool
-    public let isVisible: Bool
     public let reduceMotionOverride: Bool
 
     // Precomputed unit-circle table for 120-step organic rings
@@ -29,7 +28,6 @@ public struct OrganicFieldCanvas: View {
         activeLayerCount: Int,
         progress: Double,
         isPlaying: Bool,
-        isVisible: Bool = true,
         reduceMotionOverride: Bool = false
     ) {
         self.stimulus = stimulus
@@ -37,12 +35,11 @@ public struct OrganicFieldCanvas: View {
         self.activeLayerCount = activeLayerCount
         self.progress = progress
         self.isPlaying = isPlaying
-        self.isVisible = isVisible
         self.reduceMotionOverride = reduceMotionOverride
     }
 
     private var shouldAnimate: Bool {
-        !systemReduceMotion && !reduceMotionOverride && isPlaying && isVisible && isWindowVisible && isApplicationVisible
+        !systemReduceMotion && !reduceMotionOverride && isPlaying && isWindowVisible && isApplicationVisible
     }
 
     public var body: some View {

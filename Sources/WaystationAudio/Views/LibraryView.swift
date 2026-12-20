@@ -28,6 +28,14 @@ public struct LibraryView: View {
         recentPresetIDsRaw.split(separator: ",").map(String.init)
     }
 
+    /// Categories that currently contain at least one preset, so the filter bar never
+    /// offers a chip that leads to an empty list (e.g. "Experimental" or "User" before any import).
+    private var availableCategories: [PresetCategory] {
+        PresetCategory.allCases.filter { category in
+            store.presets.contains { $0.category == category }
+        }
+    }
+
     private var filteredPresets: [PresetItem] {
         store.presets.filter { preset in
             let matchesCategory = selectedCategory == nil || preset.category == selectedCategory
@@ -85,7 +93,7 @@ public struct LibraryView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         filterChip("All", isSelected: selectedCategory == nil) { selectedCategory = nil }
-                        ForEach(PresetCategory.allCases) { cat in
+                        ForEach(availableCategories) { cat in
                             filterChip(cat.displayName, isSelected: selectedCategory == cat) { selectedCategory = cat }
                         }
                         Button {
@@ -143,6 +151,12 @@ public struct LibraryView: View {
             .padding(22)
         }
         .background(DORFicTheme.backgroundGradient)
+        .onChange(of: availableCategories) { categories in
+            // e.g. the last imported preset was deleted while its category chip was selected.
+            if let selected = selectedCategory, !categories.contains(selected) {
+                selectedCategory = nil
+            }
+        }
     }
 
     private var header: some View {

@@ -26,10 +26,13 @@ public enum WorkspaceTab: String, CaseIterable, Identifiable {
 }
 
 public struct MainWorkspaceView: View {
-    @ObservedObject var store: PersistenceStore
-    @ObservedObject var deviceManager: AudioDeviceManager
+    // Only `engine` is read by this view's body (sidebar status footer). The others are
+    // passed straight to child tabs, which observe them themselves, so observing them
+    // here would re-evaluate the whole shell on every slider drag or settings write.
+    let store: PersistenceStore
+    let deviceManager: AudioDeviceManager
     @ObservedObject var engine: AudioEngineService
-    @ObservedObject var conductor: SessionConductor
+    let conductor: SessionConductor
 
     @State private var selectedTab: WorkspaceTab = .library
 
@@ -132,7 +135,6 @@ public struct MainWorkspaceView: View {
                         conductor: conductor,
                         engine: engine,
                         store: store,
-                        isVisible: true,
                         showAdvancedControls: $showAdvancedControls,
                         showTechnicalPanel: $showTechnicalPanel
                     )

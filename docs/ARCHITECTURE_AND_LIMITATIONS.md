@@ -26,8 +26,7 @@ Waystation Audio separates real-time signal synthesis from UI state, persistence
 
 1. **No SPL Measurement**: Waystation Audio cannot measure your physical headphone sound-pressure level (dB SPL). Output gain defaults conservatively (`25%`); always verify a comfortable listening level before beginning a session.
 2. **No Guaranteed States**: Frequencies and beat rates are not presented as guaranteed methods for inducing theta, delta, gamma, lucid dreaming, healing, or specific neurological states.
-3. **Observational, Not Causal**: Subjective ratings and notes in the Field Journal are private personal observations and should not be interpreted as causal scientific proof.
-4. **Visualization**: The Observatory's organic field and the Telemetry panel reflect actual acoustic signal parameters and FFT estimates—never brainwave measurements.
+3. **Visualization**: The Observatory's organic field and the Telemetry panel reflect actual acoustic signal parameters and FFT estimates—never brainwave measurements.
 
 ## 4. Building, Testing, and Running
 

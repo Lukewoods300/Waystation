@@ -167,13 +167,6 @@ public struct SmoothedParameter {
         }
     }
 
-    public mutating func snap(to value: Double) {
-        current = value
-        target = value
-        step = 0.0
-        samplesRemaining = 0
-    }
-
     @inline(__always)
     public mutating func next() -> Double {
         if samplesRemaining > 0 {
