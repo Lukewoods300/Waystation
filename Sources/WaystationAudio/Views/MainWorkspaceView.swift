@@ -33,6 +33,11 @@ public struct MainWorkspaceView: View {
 
     @State private var selectedTab: WorkspaceTab = .library
 
+    // Studio panel toggles live here (not inside ObservatoryView) so Studio can be
+    // unmounted while another tab is active without losing the user's layout choice.
+    @State private var showAdvancedControls: Bool = false
+    @State private var showTechnicalPanel: Bool = false
+
     public init(
         store: PersistenceStore,
         deviceManager: AudioDeviceManager,
@@ -117,21 +122,25 @@ public struct MainWorkspaceView: View {
             Divider().background(DORFicTheme.mutedMoss.opacity(0.25))
 
             // Active Workspace
+            // Only the selected tab is in the view tree. Previously ObservatoryView stayed
+            // mounted at opacity 0 behind Library/Settings, so every live-resize frame laid out
+            // and re-rasterized two full-size scroll trees (Studio + the visible tab).
             ZStack {
-                ObservatoryView(
-                    conductor: conductor,
-                    engine: engine,
-                    store: store,
-                    isVisible: selectedTab == .observatory
-                )
-                .opacity(selectedTab == .observatory ? 1 : 0)
-                .allowsHitTesting(selectedTab == .observatory)
-
-                if selectedTab == .library {
+                switch selectedTab {
+                case .observatory:
+                    ObservatoryView(
+                        conductor: conductor,
+                        engine: engine,
+                        store: store,
+                        isVisible: true,
+                        showAdvancedControls: $showAdvancedControls,
+                        showTechnicalPanel: $showTechnicalPanel
+                    )
+                case .library:
                     LibraryView(store: store, conductor: conductor) {
                         selectedTab = .observatory
                     }
-                } else if selectedTab == .settings {
+                case .settings:
                     SettingsView(store: store, engine: engine, deviceManager: deviceManager)
                 }
             }

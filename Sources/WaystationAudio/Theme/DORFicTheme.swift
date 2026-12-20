@@ -108,26 +108,43 @@ public struct DORFicSurfaceModifier: ViewModifier {
                     .padding(.top, 1)
             }
             .overlay(alignment: .top) {
-                HStack {
-                    DORFicScrew()
-                    Spacer()
-                    DORFicScrew()
-                }
-                .padding(.horizontal, 7)
-                .padding(.top, 4)
-                .allowsHitTesting(false)
+                DORFicScrewRow()
+                    .frame(height: 12)
+                    .allowsHitTesting(false)
             }
     }
 }
 
-private struct DORFicScrew: View {
+/// Both screw heads drawn in one Canvas pass. The previous implementation built an
+/// HStack of two ZStacks (3 shapes + frame + rotation each) per surface, which put
+/// ~14 extra nodes per card into the view graph that SwiftUI re-measured on every
+/// live-resize frame. Geometry is unchanged: 5 pt heads, 7 pt side inset, 4 pt top inset.
+private struct DORFicScrewRow: View {
     var body: some View {
-        ZStack {
-            Circle().fill(DORFicTheme.panelEdge)
-            Circle().stroke(Color.white.opacity(0.9), lineWidth: 0.55)
-            Rectangle().fill(DORFicTheme.ash).frame(width: 3, height: 0.65).rotationEffect(.degrees(45))
+        Canvas { context, size in
+            let radius: CGFloat = 2.5
+            let centerY: CGFloat = 4 + radius
+            let centers = [
+                CGPoint(x: 7 + radius, y: centerY),
+                CGPoint(x: size.width - 7 - radius, y: centerY)
+            ]
+            for center in centers {
+                let head = Path(ellipseIn: CGRect(
+                    x: center.x - radius,
+                    y: center.y - radius,
+                    width: radius * 2,
+                    height: radius * 2
+                ))
+                context.fill(head, with: .color(DORFicTheme.panelEdge))
+                context.stroke(head, with: .color(Color.white.opacity(0.9)), lineWidth: 0.55)
+
+                // 3 pt slot rotated 45 degrees about the head center.
+                var slot = Path()
+                slot.move(to: CGPoint(x: center.x - 1.06, y: center.y - 1.06))
+                slot.addLine(to: CGPoint(x: center.x + 1.06, y: center.y + 1.06))
+                context.stroke(slot, with: .color(DORFicTheme.ash), lineWidth: 0.65)
+            }
         }
-        .frame(width: 5, height: 5)
     }
 }
 

@@ -8,17 +8,26 @@ public struct ObservatoryView: View {
     @ObservedObject var engine: AudioEngineService
     @ObservedObject var store: PersistenceStore
     let isVisible: Bool
+    @Binding var showAdvancedControls: Bool
+    @Binding var showTechnicalPanel: Bool
 
-    @State private var showAdvancedControls: Bool = false
-    @State private var showTechnicalPanel: Bool = false
     @State private var isWindowVisible: Bool = true
     @State private var isApplicationVisible: Bool = true
 
-    public init(conductor: SessionConductor, engine: AudioEngineService, store: PersistenceStore, isVisible: Bool = true) {
+    public init(
+        conductor: SessionConductor,
+        engine: AudioEngineService,
+        store: PersistenceStore,
+        isVisible: Bool = true,
+        showAdvancedControls: Binding<Bool>,
+        showTechnicalPanel: Binding<Bool>
+    ) {
         self.conductor = conductor
         self.engine = engine
         self.store = store
         self.isVisible = isVisible
+        self._showAdvancedControls = showAdvancedControls
+        self._showTechnicalPanel = showTechnicalPanel
     }
 
     private var isPlaying: Bool { engine.playbackState == .playing }
