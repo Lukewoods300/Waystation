@@ -8,7 +8,6 @@ public struct AudioOutputDevice: Identifiable, Equatable, Hashable {
     public let name: String
     public let sampleRate: Double
     public let outputChannels: Int
-    public let isDefault: Bool
 
     public var id: String { uid }
 }
@@ -16,7 +15,6 @@ public struct AudioOutputDevice: Identifiable, Equatable, Hashable {
 /// Core Audio hardware device enumerator and route-change monitor for macOS.
 public final class AudioDeviceManager: ObservableObject {
     @Published public private(set) var outputDevices: [AudioOutputDevice] = []
-    @Published public private(set) var defaultDeviceUID: String?
 
     public var onRouteChanged: (() -> Void)?
 
@@ -32,7 +30,6 @@ public final class AudioDeviceManager: ObservableObject {
     }
 
     public func refreshDevices() {
-        let defaultID = getDefaultOutputDeviceID()
         var devices: [AudioOutputDevice] = []
 
         var propAddress = AudioObjectPropertyAddress(
@@ -63,14 +60,12 @@ public final class AudioDeviceManager: ObservableObject {
                 uid: uid,
                 name: name,
                 sampleRate: sr,
-                outputChannels: outChannels,
-                isDefault: id == defaultID
+                outputChannels: outChannels
             ))
         }
 
         DispatchQueue.main.async {
             self.outputDevices = devices
-            self.defaultDeviceUID = devices.first(where: { $0.isDefault })?.uid
         }
     }
 

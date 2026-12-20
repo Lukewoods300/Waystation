@@ -7,7 +7,6 @@ public struct ObservatoryView: View {
     @ObservedObject var conductor: SessionConductor
     @ObservedObject var engine: AudioEngineService
     @ObservedObject var store: PersistenceStore
-    let isVisible: Bool
     @Binding var showAdvancedControls: Bool
     @Binding var showTechnicalPanel: Bool
 
@@ -18,14 +17,12 @@ public struct ObservatoryView: View {
         conductor: SessionConductor,
         engine: AudioEngineService,
         store: PersistenceStore,
-        isVisible: Bool = true,
         showAdvancedControls: Binding<Bool>,
         showTechnicalPanel: Binding<Bool>
     ) {
         self.conductor = conductor
         self.engine = engine
         self.store = store
-        self.isVisible = isVisible
         self._showAdvancedControls = showAdvancedControls
         self._showTechnicalPanel = showTechnicalPanel
     }
@@ -95,7 +92,6 @@ public struct ObservatoryView: View {
                         activeLayerCount: conductor.liveAmbientLayers.filter(\.isEnabled).count,
                         progress: conductor.progress,
                         isPlaying: isPlaying,
-                        isVisible: isVisible,
                         reduceMotionOverride: store.settings.reduceMotionOverride
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -311,9 +307,6 @@ public struct ObservatoryView: View {
         .onDisappear {
             engine.setTelemetryVisible(false)
         }
-        .onChange(of: isVisible) { _ in
-            updateTelemetryVisibility()
-        }
         .onChange(of: showTechnicalPanel) { _ in
             updateTelemetryVisibility()
         }
@@ -342,7 +335,7 @@ public struct ObservatoryView: View {
 
     private func updateTelemetryVisibility() {
         engine.setTelemetryVisible(
-            isVisible && showTechnicalPanel && isWindowVisible && isApplicationVisible
+            showTechnicalPanel && isWindowVisible && isApplicationVisible
         )
     }
 

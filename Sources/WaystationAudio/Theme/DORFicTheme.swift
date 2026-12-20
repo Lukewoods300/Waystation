@@ -13,7 +13,6 @@ public enum DORFicTheme {
     public static let obsidian = Color(red: 0.075, green: 0.078, blue: 0.082) // instrument well
     public static let midnightForest = Color(red: 0.985, green: 0.978, blue: 0.956)
     public static let darkEarth = Color(red: 0.940, green: 0.925, blue: 0.890)
-    public static let deepMoss = shellOrange
     public static let mutedMoss = Color(red: 0.790, green: 0.275, blue: 0.055)
     public static let sageMist = Color(red: 1.000, green: 0.720, blue: 0.535)
 
