@@ -43,3 +43,38 @@ Read the relevant source before assuming specific type names, ownership, or call
 
 ## Agent task protocol
 Before editing, identify the relevant target, source files, data flow, platform API availability, and real-time constraints. After editing, report build/test evidence, toolchain versions, audio behavior not exercised, and any compatibility risk.
+
+## Implementation map (verified repository paths)
+
+Status labels: **VERIFIED** means the path exists in the inspected branch. The table describes file/target boundaries; inspect declarations and call sites before assuming specific type ownership.
+
+| Layer | Paths | Agent guidance |
+|---|---|---|
+| Package and target graph | `Package.swift` | Authoritative target/platform/dependency manifest. Preserve macOS 13 and the declared Swift tools version. |
+| App entry | `Sources/WaystationAudio/App/WaystationAudioApp.swift` | Trace app composition, environment setup, and lifecycle ownership. |
+| UI | `Sources/WaystationAudio/Views/` | Includes LibraryView, MainWorkspaceView, ObservatoryView, SettingsView, TechnicalPanelView, and OrganicFieldCanvas. Keep view invalidation and rendering out of real-time audio paths. |
+| Audio device/engine | `Sources/WaystationAudioCore/Audio/AudioDeviceManager.swift`, `AudioEngineService.swift` | Trace device selection, engine start/stop, interruptions, and resource cleanup. |
+| DSP | `Sources/WaystationAudioCore/DSP/` | OscillatorDSP, DSPRenderer, SignalValidator, SpectrumAnalyzer, LockFreeRingBuffer. Preserve deterministic signal behavior and real-time constraints. |
+| Models | `Sources/WaystationAudioCore/Models/` | AppSettings, SessionModels, StimulusModels. Treat Codable/session schema changes as compatibility-sensitive. |
+| Services | `Sources/WaystationAudioCore/Services/` | PersistenceStore, SessionConductor, StarterPresets. Trace load/decode → session state → DSP configuration and save paths. |
+| Tests | `Tests/WaystationAudioTests/WaystationAudioTests.swift` | Confirm coverage before relying on a test as proof of a specific invariant. |
+| Session docs/schema | `docs/LIBRARY_JSON_GUIDE.md`, `docs/library-item.schema.json`, `docs/examples/` | Keep examples, schema, decoder behavior, and migration/default behavior aligned. |
+| Architecture docs | `docs/ARCHITECTURE_AND_LIMITATIONS.md` | Update when subsystem boundaries, runtime constraints, or known limitations change. |
+
+### Main runtime path to trace
+
+Session JSON/examples → persistence/loading and model decoding → SessionConductor/orchestration → audio engine/device layer → DSP renderer/oscillators → output. UI views observe and control application/session state; they must not perform blocking work in render callbacks.
+
+### Change-impact map
+
+| Change | Inspect together |
+|---|---|
+| Session schema or presets | `SessionModels.swift`, `StimulusModels.swift`, `PersistenceStore.swift`, JSON schema, guide, examples, tests |
+| Playback lifecycle | `SessionConductor.swift`, `AudioEngineService.swift`, `AudioDeviceManager.swift`, app lifecycle, tests |
+| Signal/DSP behavior | `DSPRenderer.swift`, `OscillatorDSP.swift`, `SignalValidator.swift`, ring buffer/analyzer as relevant, tests |
+| UI performance/visuals | affected view(s), state publishers/observation path, session/audio services; measure before claiming improvement |
+| Platform/build compatibility | `Package.swift`, affected APIs, supported Xcode/Swift version |
+
+### Session contract
+
+The JSON guide and schema are the human/machine-readable starting points. Do not assume the schema fully captures runtime decoder defaults, optional fields, legacy compatibility, or validation. Compare all four: schema, guide, real examples, and Swift decoding/encoding implementation before changing the format.
