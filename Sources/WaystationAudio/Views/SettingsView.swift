@@ -82,7 +82,7 @@ public struct SettingsView: View {
                         Slider(value: Binding(
                             get: { store.settings.defaultOutputGain },
                             set: { store.settings.defaultOutputGain = $0; store.saveSettings() }
-                        ), in: 0.05...0.75, step: 0.05)
+                        ).quantized(in: 0.05...0.75, step: 0.05), in: 0.05...0.75)
                     }
 
                     Toggle("Reduce Motion in Living Field Visualization", isOn: Binding(

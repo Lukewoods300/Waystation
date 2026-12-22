@@ -176,3 +176,28 @@ public struct DORFicSectionLabel: View {
         }
     }
 }
+
+public extension Binding where Value == Double {
+    /// Snaps writes to `range.lowerBound + n * step` (the grid `Slider(step:)` used) and only
+    /// forwards a write when the snapped value actually changes.
+    ///
+    /// On macOS, `Slider(value:in:step:)` is backed by an NSSlider with one tick mark per step,
+    /// so wide ranges at fine steps create hundreds of tick marks that are laid out on every
+    /// resize frame. Quantizing in the binding keeps stored values on the same grid without ticks.
+    func quantized(in range: ClosedRange<Double>, step: Double) -> Binding<Double> {
+        Binding<Double>(
+            get: { wrappedValue },
+            set: { raw in
+                guard step > 0 else {
+                    wrappedValue = raw
+                    return
+                }
+                let snapped = range.lowerBound + ((raw - range.lowerBound) / step).rounded() * step
+                let clamped = Swift.min(Swift.max(snapped, range.lowerBound), range.upperBound)
+                if clamped != wrappedValue {
+                    wrappedValue = clamped
+                }
+            }
+        )
+    }
+}
