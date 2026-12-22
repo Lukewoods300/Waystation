@@ -580,9 +580,37 @@ public struct ObservatoryView: View {
                     .font(.system(size: 11.5, design: .monospaced))
                     .foregroundColor(DORFicTheme.parchment)
             }
-            Slider(value: value, in: range, step: step)
+            // No `step:` here on purpose. On macOS, Slider(value:in:step:) is backed by an
+            // NSSlider with one tick mark per step, so a 60...1200 Hz range at step 1 means
+            // ~1,140 tick marks per slider (1,960 for 40...2000 Hz) laid out on every resize
+            // frame. Quantizing in the binding keeps stored values on the same grid.
+            Slider(value: quantized(value, range: range, step: step), in: range)
                 .tint(DORFicTheme.agedBronze)
         }
+    }
+
+    /// Snaps writes to `range.lowerBound + n * step` (the grid Slider's `step:` used) and
+    /// only forwards a write when the snapped value actually changes, so a drag does not
+    /// call `syncLiveParameters()` more often than before.
+    private func quantized(
+        _ value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double
+    ) -> Binding<Double> {
+        Binding(
+            get: { value.wrappedValue },
+            set: { raw in
+                guard step > 0 else {
+                    value.wrappedValue = raw
+                    return
+                }
+                let snapped = range.lowerBound + ((raw - range.lowerBound) / step).rounded() * step
+                let clamped = min(max(snapped, range.lowerBound), range.upperBound)
+                if clamped != value.wrappedValue {
+                    value.wrappedValue = clamped
+                }
+            }
+        )
     }
 
     private func addAmbient(_ kind: AmbientLayerKind) {
