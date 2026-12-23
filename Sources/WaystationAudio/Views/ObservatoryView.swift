@@ -73,8 +73,25 @@ public struct ObservatoryView: View {
                     }
                 }
                 .padding(12)
-                .background(DORFicTheme.shellGradient)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(
+                    // Static layers only: gradient, tiled grit, one fixed-size splatter canvas.
+                    ZStack {
+                        DORFicTheme.shellGradient
+                        DORFicWeathering(opacity: 0.85)
+                        DORFicSplatter(
+                            seed: 21,
+                            canvasSize: CGSize(width: 380, height: 110),
+                            palette: [DORFicTheme.ink, DORFicTheme.rust, Color.white],
+                            origin: UnitPoint(x: 0.35, y: 0.45)
+                        )
+                    }
+                )
+                .clipShape(DORFicRoughRect(seed: 4, jitter: 3.2, pitch: 24))
+                .overlay(alignment: .bottomLeading) {
+                    // The one off-grid element on this screen: a label that bleeds past the header.
+                    DORFicSticker(lines: ["UNIT 07", "BATCH 0471 / HAND ASSEMBLED"], tilt: -3.5)
+                        .offset(x: 190, y: 10)
+                }
                 .foregroundColor(.white)
 
                 // Central Living Field & Readout
@@ -117,7 +134,7 @@ public struct ObservatoryView: View {
                             HStack(spacing: 3) {
                                 ForEach(0..<6, id: \.self) { _ in
                                     Capsule()
-                                        .fill(Color.white.opacity(0.58))
+                                        .fill(isPlaying ? DORFicTheme.contamCyan : Color.white.opacity(0.58))
                                         .frame(width: 7, height: 2)
                                 }
                             }
@@ -131,7 +148,7 @@ public struct ObservatoryView: View {
                         Text(engine.playbackState.rawValue.uppercased())
                             .font(.system(size: 9.5, weight: .semibold))
                             .tracking(2.2)
-                            .foregroundColor(isPlaying ? DORFicTheme.orangeHighlight : (isPaused ? DORFicTheme.signalOrange : DORFicTheme.wellText.opacity(0.62)))
+                            .foregroundColor(isPlaying ? DORFicTheme.contamCyan : (isPaused ? DORFicTheme.signalOrange : DORFicTheme.wellText.opacity(0.62)))
 
                         SessionTimerReadoutView(clock: conductor.clock)
 
@@ -256,7 +273,8 @@ public struct ObservatoryView: View {
                                 .font(.system(size: 11.5, design: .monospaced))
                                 .foregroundColor(DORFicTheme.parchment)
                         }
-                        Slider(value: $conductor.quickDurationSeconds, in: 60...3600, step: 60)
+                        // Quantized binding instead of `step: 60` (see Binding.quantized): 59 NSSlider tick marks avoided.
+                        Slider(value: $conductor.quickDurationSeconds.quantized(in: 60...3600, step: 60), in: 60...3600)
                             .tint(DORFicTheme.mutedMoss)
                             .disabled(engine.playbackState != .stopped)
                         .help("Duration can be changed when no session is active.")
@@ -298,7 +316,7 @@ public struct ObservatoryView: View {
             }
             .padding(22)
         }
-        .background(DORFicTheme.backgroundGradient)
+        .background(DORFicPageBackground(variant: .studio))
         .onAppear {
             isApplicationVisible = !NSApp.isHidden
             refreshWindowVisibility()
@@ -584,33 +602,9 @@ public struct ObservatoryView: View {
             // NSSlider with one tick mark per step, so a 60...1200 Hz range at step 1 means
             // ~1,140 tick marks per slider (1,960 for 40...2000 Hz) laid out on every resize
             // frame. Quantizing in the binding keeps stored values on the same grid.
-            Slider(value: quantized(value, range: range, step: step), in: range)
+            Slider(value: value.quantized(in: range, step: step), in: range)
                 .tint(DORFicTheme.agedBronze)
         }
-    }
-
-    /// Snaps writes to `range.lowerBound + n * step` (the grid Slider's `step:` used) and
-    /// only forwards a write when the snapped value actually changes, so a drag does not
-    /// call `syncLiveParameters()` more often than before.
-    private func quantized(
-        _ value: Binding<Double>,
-        range: ClosedRange<Double>,
-        step: Double
-    ) -> Binding<Double> {
-        Binding(
-            get: { value.wrappedValue },
-            set: { raw in
-                guard step > 0 else {
-                    value.wrappedValue = raw
-                    return
-                }
-                let snapped = range.lowerBound + ((raw - range.lowerBound) / step).rounded() * step
-                let clamped = min(max(snapped, range.lowerBound), range.upperBound)
-                if clamped != value.wrappedValue {
-                    value.wrappedValue = clamped
-                }
-            }
-        )
     }
 
     private func addAmbient(_ kind: AmbientLayerKind) {

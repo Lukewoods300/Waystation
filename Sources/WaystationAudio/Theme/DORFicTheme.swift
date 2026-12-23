@@ -79,18 +79,26 @@ public enum DORFicTheme {
 public struct DORFicSurfaceModifier: ViewModifier {
     var cornerRadius: CGFloat = 14
     var highlight: Bool = false
+    /// Adds the tiled weathering layer under the content. Disabled for repeated cards.
+    var worn: Bool = true
 
     public func body(content: Content) -> some View {
         content
             .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [DORFicTheme.hardwareWhite, DORFicTheme.midnightForest],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                ZStack {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [DORFicTheme.hardwareWhite, DORFicTheme.midnightForest],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         )
-                    )
+                    if worn {
+                        DORFicWeathering(opacity: 0.30)
+                            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    }
+                }
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -148,8 +156,8 @@ private struct DORFicScrewRow: View {
 }
 
 public extension View {
-    func dorficSurface(cornerRadius: CGFloat = 14, highlight: Bool = false) -> some View {
-        modifier(DORFicSurfaceModifier(cornerRadius: cornerRadius, highlight: highlight))
+    func dorficSurface(cornerRadius: CGFloat = 14, highlight: Bool = false, worn: Bool = true) -> some View {
+        modifier(DORFicSurfaceModifier(cornerRadius: cornerRadius, highlight: highlight, worn: worn))
     }
 }
 
@@ -174,5 +182,30 @@ public struct DORFicSectionLabel: View {
                     .foregroundColor(DORFicTheme.lichen)
             }
         }
+    }
+}
+
+public extension Binding where Value == Double {
+    /// Snaps writes to `range.lowerBound + n * step` (the grid `Slider(step:)` used) and only
+    /// forwards a write when the snapped value actually changes.
+    ///
+    /// On macOS, `Slider(value:in:step:)` is backed by an NSSlider with one tick mark per step,
+    /// so wide ranges at fine steps create hundreds of tick marks that are laid out on every
+    /// resize frame. Quantizing in the binding keeps stored values on the same grid without ticks.
+    func quantized(in range: ClosedRange<Double>, step: Double) -> Binding<Double> {
+        Binding<Double>(
+            get: { wrappedValue },
+            set: { raw in
+                guard step > 0 else {
+                    wrappedValue = raw
+                    return
+                }
+                let snapped = range.lowerBound + ((raw - range.lowerBound) / step).rounded() * step
+                let clamped = Swift.min(Swift.max(snapped, range.lowerBound), range.upperBound)
+                if clamped != wrappedValue {
+                    wrappedValue = clamped
+                }
+            }
+        )
     }
 }

@@ -27,6 +27,11 @@ public struct SettingsView: View {
                         .font(.system(size: 20, weight: .light, design: .serif))
                         .foregroundColor(DORFicTheme.parchment)
                 }
+                .overlay(alignment: .topLeading) {
+                    // The one off-grid element on this screen. Placed beside the title, well clear of controls.
+                    DORFicSticker(lines: ["ROUTING", "CHECK LEVEL BEFORE USE"], tilt: 3.5, seed: 29)
+                        .offset(x: 350, y: -4)
+                }
 
                 // Audio Device & Sample Rate
                 VStack(alignment: .leading, spacing: 12) {
@@ -82,7 +87,7 @@ public struct SettingsView: View {
                         Slider(value: Binding(
                             get: { store.settings.defaultOutputGain },
                             set: { store.settings.defaultOutputGain = $0; store.saveSettings() }
-                        ), in: 0.05...0.75, step: 0.05)
+                        ).quantized(in: 0.05...0.75, step: 0.05), in: 0.05...0.75)
                     }
 
                     Toggle("Reduce Motion in Living Field Visualization", isOn: Binding(
@@ -126,7 +131,7 @@ public struct SettingsView: View {
             }
             .padding(22)
         }
-        .background(DORFicTheme.backgroundGradient)
+        .background(DORFicPageBackground(variant: .settings))
     }
 
     private func exportBackup() {

@@ -150,7 +150,7 @@ public struct LibraryView: View {
             }
             .padding(22)
         }
-        .background(DORFicTheme.backgroundGradient)
+        .background(DORFicPageBackground(variant: .library))
         .onChange(of: availableCategories) { categories in
             // e.g. the last imported preset was deleted while its category chip was selected.
             if let selected = selectedCategory, !categories.contains(selected) {
@@ -179,6 +179,11 @@ public struct LibraryView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+        }
+        .overlay(alignment: .topLeading) {
+            // The one off-grid element on this screen, beside the title and clear of the Import button.
+            DORFicSticker(lines: ["INDEX", "HAND SORTED / NO. 0471"], tilt: -4, seed: 13)
+                .offset(x: 360, y: -6)
         }
     }
 
@@ -237,10 +242,10 @@ public struct LibraryView: View {
                 if isSelected {
                     Text("ACTIVE")
                         .font(DORFicTheme.label(8))
-                        .foregroundColor(DORFicTheme.shellOrange)
+                        .foregroundColor(DORFicTheme.contamCyan)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .overlay(Capsule().stroke(DORFicTheme.shellOrange.opacity(0.55), lineWidth: 0.8))
+                        .overlay(Capsule().stroke(DORFicTheme.contamCyan.opacity(0.75), lineWidth: 0.8))
                 }
                 Spacer()
                 Text(DORFicTheme.formatDuration(preset.composition.totalDurationSeconds))
@@ -306,7 +311,7 @@ public struct LibraryView: View {
         }
         .padding(14)
         .frame(minHeight: 175)
-        .dorficSurface(cornerRadius: 12, highlight: isSelected)
+        .dorficSurface(cornerRadius: 12, highlight: isSelected, worn: false)
     }
 
     private func startListening(to preset: PresetItem) {

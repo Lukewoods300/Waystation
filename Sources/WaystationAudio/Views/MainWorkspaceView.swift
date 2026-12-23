@@ -19,8 +19,8 @@ public enum WorkspaceTab: String, CaseIterable, Identifiable {
     public var iconName: String {
         switch self {
         case .observatory: return "slider.horizontal.3"
-        case .library: return "waveform"
-        case .settings: return "slider.horizontal.3"
+        case .library: return "books.vertical"
+        case .settings: return "gearshape"
         }
     }
 }
@@ -97,11 +97,15 @@ public struct MainWorkspaceView: View {
 
                 Spacer()
 
+                DORFicStamp(text: "UNIT 07 / REV C", tilt: -6)
+                    .padding(.leading, 6)
+                    .padding(.bottom, 10)
+
                 // Quiet Hardware Status Footer
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(engine.playbackState == .playing ? DORFicTheme.paleGold : DORFicTheme.mutedMoss)
+                            .fill(engine.playbackState == .playing ? DORFicTheme.contamCyan : DORFicTheme.mutedMoss)
                             .frame(width: 6, height: 6)
                         Text(engine.playbackState == .playing ? "Active Signal" : "Standby")
                             .font(.system(size: 10.5, weight: .medium))
@@ -120,7 +124,12 @@ public struct MainWorkspaceView: View {
             }
             .padding(.horizontal, 10)
             .frame(width: 185)
-            .background(DORFicTheme.shellGradient)
+            .background(
+                ZStack {
+                    DORFicTheme.shellGradient
+                    DORFicWeathering(opacity: 0.8)
+                }
+            )
 
             Divider().background(DORFicTheme.mutedMoss.opacity(0.25))
 

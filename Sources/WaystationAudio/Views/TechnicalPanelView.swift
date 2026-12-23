@@ -54,7 +54,7 @@ public struct TechnicalPanelView: View {
                         grid.addLine(to: CGPoint(x: size.width, y: midY))
                         context.stroke(grid, with: .color(DORFicTheme.mutedMoss.opacity(0.25)), lineWidth: 0.75)
 
-                        drawWave(telemetry.waveformLeft, color: DORFicTheme.paleGold.opacity(0.85), in: size, context: &context)
+                        drawWave(telemetry.waveformLeft, color: DORFicTheme.contamCyan.opacity(0.92), in: size, context: &context)
                         drawWave(telemetry.waveformRight, color: DORFicTheme.sageMist.opacity(0.75), in: size, context: &context)
                     }
                     .frame(height: 82)
@@ -77,7 +77,7 @@ public struct TechnicalPanelView: View {
                         for (i, mag) in bins.enumerated() {
                             let h = max(1.0, CGFloat(mag) * (size.height - 4))
                             let rect = CGRect(x: CGFloat(i) * barW, y: size.height - h, width: max(1.0, barW - 0.5), height: h)
-                            context.fill(Path(rect), with: .color(DORFicTheme.warmAmber.opacity(0.78)))
+                            context.fill(Path(rect), with: .color(DORFicTheme.contamCyan.opacity(0.78)))
                         }
                     }
                     .frame(height: 82)
