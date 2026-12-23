@@ -73,8 +73,25 @@ public struct ObservatoryView: View {
                     }
                 }
                 .padding(12)
-                .background(DORFicTheme.shellGradient)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(
+                    // Static layers only: gradient, tiled grit, one fixed-size splatter canvas.
+                    ZStack {
+                        DORFicTheme.shellGradient
+                        DORFicWeathering(opacity: 0.85)
+                        DORFicSplatter(
+                            seed: 21,
+                            canvasSize: CGSize(width: 380, height: 110),
+                            palette: [DORFicTheme.ink, DORFicTheme.rust, Color.white],
+                            origin: UnitPoint(x: 0.35, y: 0.45)
+                        )
+                    }
+                )
+                .clipShape(DORFicRoughRect(seed: 4, jitter: 3.2, pitch: 24))
+                .overlay(alignment: .bottomLeading) {
+                    // The one off-grid element on this screen: a label that bleeds past the header.
+                    DORFicSticker(lines: ["UNIT 07", "BATCH 0471 / HAND ASSEMBLED"], tilt: -3.5)
+                        .offset(x: 190, y: 10)
+                }
                 .foregroundColor(.white)
 
                 // Central Living Field & Readout
@@ -117,7 +134,7 @@ public struct ObservatoryView: View {
                             HStack(spacing: 3) {
                                 ForEach(0..<6, id: \.self) { _ in
                                     Capsule()
-                                        .fill(Color.white.opacity(0.58))
+                                        .fill(isPlaying ? DORFicTheme.contamCyan : Color.white.opacity(0.58))
                                         .frame(width: 7, height: 2)
                                 }
                             }
@@ -131,7 +148,7 @@ public struct ObservatoryView: View {
                         Text(engine.playbackState.rawValue.uppercased())
                             .font(.system(size: 9.5, weight: .semibold))
                             .tracking(2.2)
-                            .foregroundColor(isPlaying ? DORFicTheme.orangeHighlight : (isPaused ? DORFicTheme.signalOrange : DORFicTheme.wellText.opacity(0.62)))
+                            .foregroundColor(isPlaying ? DORFicTheme.contamCyan : (isPaused ? DORFicTheme.signalOrange : DORFicTheme.wellText.opacity(0.62)))
 
                         SessionTimerReadoutView(clock: conductor.clock)
 
@@ -299,7 +316,7 @@ public struct ObservatoryView: View {
             }
             .padding(22)
         }
-        .background(DORFicTheme.backgroundGradient)
+        .background(DORFicPageBackground(variant: .studio))
         .onAppear {
             isApplicationVisible = !NSApp.isHidden
             refreshWindowVisibility()

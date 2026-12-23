@@ -79,18 +79,26 @@ public enum DORFicTheme {
 public struct DORFicSurfaceModifier: ViewModifier {
     var cornerRadius: CGFloat = 14
     var highlight: Bool = false
+    /// Adds the tiled weathering layer under the content. Disabled for repeated cards.
+    var worn: Bool = true
 
     public func body(content: Content) -> some View {
         content
             .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [DORFicTheme.hardwareWhite, DORFicTheme.midnightForest],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                ZStack {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [DORFicTheme.hardwareWhite, DORFicTheme.midnightForest],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         )
-                    )
+                    if worn {
+                        DORFicWeathering(opacity: 0.30)
+                            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    }
+                }
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -148,8 +156,8 @@ private struct DORFicScrewRow: View {
 }
 
 public extension View {
-    func dorficSurface(cornerRadius: CGFloat = 14, highlight: Bool = false) -> some View {
-        modifier(DORFicSurfaceModifier(cornerRadius: cornerRadius, highlight: highlight))
+    func dorficSurface(cornerRadius: CGFloat = 14, highlight: Bool = false, worn: Bool = true) -> some View {
+        modifier(DORFicSurfaceModifier(cornerRadius: cornerRadius, highlight: highlight, worn: worn))
     }
 }
 
